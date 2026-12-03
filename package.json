@@ -1,0 +1,27 @@
+{
+  "name": "khp-capstone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Presensi online & potongan gaji — Kedai Hitam Putih (Asah 2026, A26-CS275)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c black,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "test": "npm test -w backend && npm test -w frontend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "migrate": "npm run migrate -w backend",
+    "seed": "npm run seed -w backend",
+    "export:csv": "npm run export:csv -w backend",
+    "format": "npm run format -w backend && npm run format -w frontend",
+    "format:check": "npm run format:check -w backend && npm run format:check -w frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

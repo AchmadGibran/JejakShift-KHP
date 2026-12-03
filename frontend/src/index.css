@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-white text-ink font-sans antialiased;
+    letter-spacing: -0.005em;
+  }
+  :focus-visible {
+    outline: 3px solid #2d6a4f;
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+}
+@layer components {
+  .input {
+    @apply w-full min-h-[44px] rounded-lg border border-ink/30 bg-white px-3 py-2 text-base placeholder:text-mute focus:border-ink;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Slip gaji: hanya area .print-area yang dicetak (A4 sederhana) */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

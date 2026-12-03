@@ -1,0 +1,84 @@
+# Panduan Penggunaan Aplikasi Presensi Kedai Hitam Putih
+
+Aplikasi ini adalah prototype untuk demonstrasi. Seluruh data yang tampil adalah **DATA CONTOH**.
+
+## Untuk karyawan
+
+### Masuk ke aplikasi
+1. Buka alamat aplikasi di browser ponsel.
+2. Isi **username** dan **kata sandi** dari owner, lalu tekan **Masuk**.
+3. Kata sandi dapat diganti lewat ikon kunci di bagian atas layar.
+
+### Presensi masuk dan keluar
+1. Buka menu **Beranda**. Jam WITA dan shift hari ini tampil di bagian atas.
+2. Tekan tombol besar **Presensi Masuk**. Tombol aktif mulai 60 menit sebelum shift dimulai sampai shift selesai.
+3. Izinkan akses lokasi jika diminta. Jika ditolak, presensi tetap tercatat dengan catatan "tanpa lokasi".
+4. Setelah selesai bekerja, tekan **Presensi Keluar** di halaman yang sama.
+5. Presensi ganda ditolak. Jika tidak ada jadwal atau di luar jam presensi, aplikasi menampilkan pesan penjelasan.
+
+### Keterlambatan dan denda
+- Toleransi keterlambatan 20 menit tanpa denda.
+- Setelah toleransi, denda Rp5.000 untuk setiap kelipatan 10 menit.
+- Nilai ini dapat diubah owner di menu Pengaturan Aturan.
+
+### Mengajukan izin, sakit, atau kasbon
+1. Buka menu **Pengajuan**, lalu tekan **Ajukan baru**.
+2. Pilih jenis pengajuan: **Izin**, **Sakit**, atau **Kasbon**.
+3. Untuk izin dan sakit, isi tanggal mulai dan selesai. Izin diajukan untuk hari ini atau setelahnya. Sakit dapat diajukan sampai 7 hari ke belakang.
+4. Untuk kasbon, isi nominal. Ada batas maksimal per pengajuan. Kasbon yang disetujui dipotong sekali penuh dari gaji.
+5. Isi alasan, lalu tekan **Kirim pengajuan**.
+6. Pantau status di menu Pengajuan: **Menunggu**, **Disetujui**, atau **Ditolak** beserta catatan owner. Pengajuan yang masih menunggu dapat **Dibatalkan**.
+7. Izin yang ditolak dihitung sebagai tidak hadir: potongan harian ditambah Rp25.000.
+
+### Riwayat dan slip gaji
+1. Menu **Riwayat** punya dua tab: **Presensi** (riwayat per bulan) dan **Jadwal** (shift bulananmu).
+1. Jika muncul tanda **Belum presensi keluar**, hubungi owner untuk dikoreksi.
+2. Menu **Slip** menampilkan rekap kehadiran, denda, potongan, kasbon, dan gaji bersih per bulan.
+3. Tekan **Cetak / Simpan PDF** untuk menyimpan slip.
+4. Bulan tanpa data menampilkan pesan "Belum ada data untuk bulan ini".
+
+### Lupa presensi atau ponsel bermasalah
+Hubungi owner. Owner dapat mengoreksi presensimu (dengan alasan), dan koreksinya diberi tanda "Dikoreksi owner".
+
+### Shift malam
+Untuk shift yang berakhir tengah malam, tombol **Presensi Keluar** tetap muncul setelah lewat pukul 00:00.
+
+### Bantuan
+Tekan tombol bulat di pojok kanan bawah untuk bertanya kepada chatbot. Chatbot hanya menjawab seputar cara memakai aplikasi.
+
+## Untuk owner
+
+### Ringkasan
+Menu **Ringkasan** menampilkan jumlah pengajuan yang perlu dikonfirmasi, presensi hari ini, presensi yang perlu ditinjau, dan ringkasan gaji bulan berjalan.
+
+### Mengonfirmasi pengajuan
+1. Buka menu **Konfirmasi**. Pengajuan yang menunggu tampil paling atas.
+2. Tekan **Setujui** atau **Tolak**, tambahkan catatan jika perlu.
+3. Untuk kasbon yang disetujui, pilih bulan pemotongan gaji.
+
+### Karyawan dan jadwal
+1. Menu **Karyawan & Jadwal** tab **Karyawan**: tambah, ubah, atau nonaktifkan karyawan (nama, username, gaji harian — gaji bulan = gaji harian × jumlah hari terjadwal).
+2. Tab **Jadwal shift**: pilih bulan, atur shift tiap karyawan per tanggal, lalu tekan **Simpan perubahan**.
+3. Shift dapat ditambah atau diubah lewat tombol **Tambah shift** atau dengan menekan nama shift.
+
+### Presensi dan penandaan mencurigakan
+1. Menu **Presensi** menampilkan seluruh presensi per bulan.
+2. Lencana **Perlu ditinjau** berarti pola presensi tidak wajar (akurasi lokasi, perpindahan lokasi terlalu cepat, atau waktu jauh dari jadwal).
+3. Penandaan bersifat **heuristik**, bukan deteksi fake GPS yang pasti. Tandai **Valid** atau **Tidak valid** sesuai penilaian owner.
+4. Status **Belum dianalisis** berarti layanan analisis sedang tidak tersedia. Presensi tetap tersimpan dan dapat dianalisis ulang.
+
+### Koreksi presensi
+Di menu **Presensi**, tekan **Koreksi presensi** (atau **Koreksi** pada baris yang ada). Pilih karyawan, tanggal, jam masuk, dan jam keluar, lalu isi alasan. Koreksi memakai jadwal shift pada tanggal itu, ditandai "Manual", dan tercatat di log audit. Bulan yang gajinya sudah dikunci tidak bisa dikoreksi.
+
+### Gaji dan slip
+1. Menu **Gaji** menampilkan ringkasan per karyawan untuk bulan yang dipilih.
+2. Klik baris karyawan untuk melihat rincian harian dan slip yang dapat dicetak.
+3. Tombol **Kunci gaji bulan ini** membekukan angka bulan yang sudah berakhir: aturan, jadwal, atau gaji pokok yang diubah kemudian tidak mengubah slip bulan itu. **Buka kunci** menghitung ulang dari data terbaru. Kasbon tidak bisa dipotongkan ke bulan yang terkunci.
+4. Jika potongan melebihi gaji pokok, aplikasi memberi peringatan dan gaji bersih ditampilkan Rp0.
+
+### Pengaturan aturan
+Menu **Pengaturan Aturan** mengubah toleransi, kelipatan, denda, penalti izin ditolak, batas kasbon, dan cara hitung. Nilai berlabel "Asumsi tim" perlu dikonfirmasi owner. Di bagian bawah ada titik dan radius area kedai (geofence): buka menu ini saat berada di kedai, tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai "Di luar area kedai" untuk ditinjau, tidak ditolak.
+Kotak **Coba hitung denda** membantu memeriksa hasil sebelum disimpan.
+
+### Dasbor
+Menu **Dasbor** menampilkan dasbor analitik interaktif. Unduh CSV bulanan (presensi, pengajuan, gaji) di halaman yang sama untuk memperbarui data dasbor.
