@@ -25,15 +25,10 @@ async function authenticate(req, _res, next) {
     try {
       p = jwt.verify(token, config.jwtSecret);
     } catch (e) {
-      throw unauthenticated(
-        e.name === 'TokenExpiredError'
-          ? 'Sesi berakhir, silakan masuk lagi.'
-          : 'Token tidak valid.',
-      );
+      throw unauthenticated(e.name === 'TokenExpiredError' ? 'Sesi berakhir, silakan masuk lagi.' : 'Token tidak valid.');
     }
     const u = await loadUser(p.sub);
-    if (!u || !u.is_active)
-      throw unauthenticated('Akun tidak aktif atau tidak ditemukan. Hubungi owner.');
+    if (!u || !u.is_active) throw unauthenticated('Akun tidak aktif atau tidak ditemukan. Hubungi owner.');
     req.user = { id: u.id, role: u.role, name: u.name };
     next();
   } catch (e) {
@@ -41,15 +36,10 @@ async function authenticate(req, _res, next) {
   }
 }
 
-const requireRole =
-  (...roles) =>
-  (req, _res, next) =>
-    roles.includes(req.user?.role) ? next() : next(forbidden());
+const requireRole = (...roles) => (req, _res, next) =>
+  roles.includes(req.user?.role) ? next() : next(forbidden());
 
 const signToken = (u) =>
-  jwt.sign({ role: u.role, name: u.name }, config.jwtSecret, {
-    subject: u.id,
-    expiresIn: config.jwtExpiresIn,
-  });
+  jwt.sign({ role: u.role, name: u.name }, config.jwtSecret, { subject: u.id, expiresIn: config.jwtExpiresIn });
 
 module.exports = { authenticate, requireRole, signToken, invalidateUser };

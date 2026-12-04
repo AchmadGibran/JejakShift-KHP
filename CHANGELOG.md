@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## Detail karyawan, jadwal massal, batas kasbon, konfirmasi, dan penyegaran UI
+- `feat(owner): halaman Detail karyawan` — tabel bulanan per karyawan (shift, jam masuk/keluar, status, potongan harian/denda/penalti/total); status Hadir/Izin/Sakit/Alpa/Libur dapat diubah owner dengan alasan; tanggal setelah hari ini dan bulan terkunci tidak bisa diubah. Tombol Koreksi di Presensi dan Rincian di Gaji mengarah ke halaman ini. Migrasi `004_day_override_shift_active.sql`.
+- `feat(schedule): atur jadwal massal` — `POST /schedules/apply` (karyawan × rentang × hari dalam pekan × shift/kosongkan); `PATCH /shifts/{id}/active` menonaktifkan shift sekaligus mengosongkan jadwal mendatang. Data contoh kini 2 shift (Pagi, Malam 16:00–01:00).
+- `feat(kasbon)!: batas kasbon = hari hadir × gaji harian − kasbon aktif` — aturan `max_kasbon` dihapus; `GET /requests/kasbon-limit` untuk formulir karyawan.
+- `feat(ui): dialog konfirmasi` untuk semua tindakan penting (simpan, nonaktifkan, setuju/tolak, kunci gaji, jadwal massal, keluar, batalkan pengajuan, presensi keluar).
+- `feat(ui): tema baru` — krem hangat + espresso, ikon dan warna tombol menurut fungsi (hijau simpan/setuju, biru ubah/rincian, merah hapus/tolak/nonaktifkan, kuning perhatian), kartu berbayang, animasi, sidebar gelap, bar navigasi melayang.
+- `feat(payroll)!: alpa diperlakukan sama dengan izin ditolak` — potongan harian + Rp25.000; key `rejectedLeavePenalties` → `absencePenalties`.
+
 ## Gaji harian & penataan struktur kode
 - `feat(payroll)!: gaji per hari kerja` — gaji bulan = `daily_wage` × hari terjadwal; seluruh angka bilangan bulat (tanpa pembagian/pecahan). Mode potongan alpa `daily_prorata` → `daily_wage`. Migrasi `003_daily_wage.sql` (menggantikan `users.base_salary`; data lama diperkirakan 26 hari, dibulatkan Rp5.000).
 - `refactor(api): pisahkan routes → controllers → services` — satu berkas route per sumber daya, controller tipis, tanpa `router.use(authenticate)` global (alamat tak dikenal kembali 404).

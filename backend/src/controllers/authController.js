@@ -38,8 +38,7 @@ const me = handler(async (req, res) => {
 
 const changePassword = handler(async (req, res) => {
   const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
-  const matches =
-    rows[0] && (await bcrypt.compare(req.body.currentPassword, rows[0].password_hash));
+  const matches = rows[0] && (await bcrypt.compare(req.body.currentPassword, rows[0].password_hash));
   if (!matches) {
     throw errors.validation('Kata sandi lama salah.', [
       { field: 'currentPassword', message: 'Kata sandi lama salah.' },

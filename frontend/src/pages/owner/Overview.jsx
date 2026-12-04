@@ -1,13 +1,14 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ClipboardCheck, ScanSearch, UserCheck, Wallet } from 'lucide-react';
 import { Card, ErrorState, PageHeader, Spinner } from '../../components/ui';
 import { useAsync } from '../../lib/hooks';
 import { get } from '../../lib/api';
 import { addMonths, currentMonth, dateLabel, monthLabel, rupiah, todayWita } from '../../lib/format';
 
-const Stat = ({ to, label, value, sub, alert }) => (
-  <Link to={to} className="block rounded-xl border border-line bg-white p-4 hover:border-ink">
-    <p className="text-sm font-semibold text-mute">{label}</p>
+const Stat = ({ to, label, value, sub, alert, icon: Icon }) => (
+  <Link to={to} className="group block rounded-2xl border border-line/80 bg-white p-4 shadow-card transition hover:-translate-y-0.5 hover:border-accent">
+    <div className="flex items-center justify-between"><p className="text-sm font-semibold text-mute">{label}</p>{Icon && <span className={`grid h-9 w-9 place-items-center rounded-xl transition ${alert ? 'bg-accent text-white' : 'bg-brand-soft text-brand group-hover:bg-accent group-hover:text-white'}`}><Icon className="h-5 w-5" aria-hidden /></span>}</div>
     <p className={`num mt-1 text-4xl font-extrabold ${alert ? 'text-accent' : ''}`}>{value}</p>
     {sub && <p className="mt-1 text-sm text-mute">{sub}</p>}
   </Link>
@@ -64,10 +65,10 @@ export default function Overview() {
     <>
       <PageHeader title="Ringkasan" subtitle={`Kedai Hitam Putih · ${monthLabel(month)}`} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat to="/owner/konfirmasi" label="Perlu konfirmasi" value={data.pending.length} sub="izin, sakit, kasbon menunggu" alert={data.pending.length > 0} />
-        <Stat to="/owner/presensi" label="Presensi hari ini" value={`${present}/${data.emp.length}`} sub="karyawan aktif yang sudah masuk" />
-        <Stat to="/owner/presensi" label="Perlu ditinjau" value={review} sub="presensi bertanda mencurigakan" alert={review > 0} />
-        <Stat to="/owner/gaji" label="Potongan bulan ini" value={rupiah(totalCut)} sub={`sampai hari ini · total gaji pokok ${rupiah(totalBase)}`} />
+        <Stat icon={ClipboardCheck} to="/owner/konfirmasi" label="Perlu konfirmasi" value={data.pending.length} sub="izin, sakit, kasbon menunggu" alert={data.pending.length > 0} />
+        <Stat icon={UserCheck} to="/owner/presensi" label="Presensi hari ini" value={`${present}/${data.emp.length}`} sub="karyawan aktif yang sudah masuk" />
+        <Stat icon={ScanSearch} to="/owner/presensi" label="Perlu ditinjau" value={review} sub="presensi bertanda mencurigakan" alert={review > 0} />
+        <Stat icon={Wallet} to="/owner/gaji" label="Potongan bulan ini" value={rupiah(totalCut)} sub={`sampai hari ini · total gaji pokok ${rupiah(totalBase)}`} />
       </div>
       <WeekChart rows={data.week} headcount={data.emp.length} />
       <Card className="mt-5">

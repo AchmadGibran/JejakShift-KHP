@@ -35,8 +35,7 @@ export function errorMessage(e) {
   const m = e?.response?.data?.error?.message;
   if (m) return m;
   if (e?.code === 'ECONNABORTED') return 'Server terlalu lama merespons. Coba lagi sebentar.';
-  if (e?.request && !e?.response)
-    return 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.';
+  if (e?.request && !e?.response) return 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.';
   return 'Terjadi kesalahan. Coba lagi.';
 }
 

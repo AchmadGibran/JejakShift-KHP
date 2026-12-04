@@ -25,7 +25,7 @@ Aplikasi ini adalah prototype untuk demonstrasi. Seluruh data yang tampil adalah
 1. Buka menu **Pengajuan**, lalu tekan **Ajukan baru**.
 2. Pilih jenis pengajuan: **Izin**, **Sakit**, atau **Kasbon**.
 3. Untuk izin dan sakit, isi tanggal mulai dan selesai. Izin diajukan untuk hari ini atau setelahnya. Sakit dapat diajukan sampai 7 hari ke belakang.
-4. Untuk kasbon, isi nominal. Ada batas maksimal per pengajuan. Kasbon yang disetujui dipotong sekali penuh dari gaji.
+4. Untuk kasbon, isi nominal. Batas kasbon = jumlah hari yang sudah kamu hadiri bulan ini × gaji harianmu, dikurangi kasbon yang masih aktif (contoh: hadir 5 hari × Rp100.000 = batas Rp500.000). Batas yang berlaku tampil di formulir. Kasbon yang disetujui dipotong sekali penuh dari gaji.
 5. Isi alasan, lalu tekan **Kirim pengajuan**.
 6. Pantau status di menu Pengajuan: **Menunggu**, **Disetujui**, atau **Ditolak** beserta catatan owner. Pengajuan yang masih menunggu dapat **Dibatalkan**.
 7. Izin yang ditolak dihitung sebagai tidak hadir: potongan harian ditambah Rp25.000.
@@ -61,14 +61,22 @@ Menu **Ringkasan** menampilkan jumlah pengajuan yang perlu dikonfirmasi, presens
 2. Tab **Jadwal shift**: pilih bulan, atur shift tiap karyawan per tanggal, lalu tekan **Simpan perubahan**.
 3. Shift dapat ditambah atau diubah lewat tombol **Tambah shift** atau dengan menekan nama shift.
 
+### Mengatur jadwal secara massal
+Di tab **Jadwal shift**, tombol **Atur jadwal massal** mengisi banyak hari dan karyawan sekaligus: pilih karyawan (semua atau tertentu), rentang tanggal (sisa pekan ini, pekan depan, sisa bulan ini, bulan depan, atau kustom), hari dalam pekan, lalu shift (Pagi atau Malam) atau **Libur – kosongkan jadwal**. Hanya berlaku mulai hari ini. Menghapus shift: tombol **Nonaktifkan** pada shift mengosongkan jadwal shift itu mulai hari ini untuk semua karyawan sekaligus; riwayat tetap aman. Setiap perubahan meminta konfirmasi.
+
 ### Presensi dan penandaan mencurigakan
 1. Menu **Presensi** menampilkan seluruh presensi per bulan.
 2. Lencana **Perlu ditinjau** berarti pola presensi tidak wajar (akurasi lokasi, perpindahan lokasi terlalu cepat, atau waktu jauh dari jadwal).
 3. Penandaan bersifat **heuristik**, bukan deteksi fake GPS yang pasti. Tandai **Valid** atau **Tidak valid** sesuai penilaian owner.
 4. Status **Belum dianalisis** berarti layanan analisis sedang tidak tersedia. Presensi tetap tersimpan dan dapat dianalisis ulang.
 
-### Koreksi presensi
-Di menu **Presensi**, tekan **Koreksi presensi** (atau **Koreksi** pada baris yang ada). Pilih karyawan, tanggal, jam masuk, dan jam keluar, lalu isi alasan. Koreksi memakai jadwal shift pada tanggal itu, ditandai "Manual", dan tercatat di log audit. Bulan yang gajinya sudah dikunci tidak bisa dikoreksi.
+### Detail karyawan dan koreksi status harian
+Di **Karyawan & Jadwal**, tekan **Detail** pada karyawan (atau **Koreksi** di halaman Presensi, atau **Rincian** di halaman Gaji). Tabel satu bulan menampilkan shift, jam masuk dan keluar, status, potongan harian, denda telat, penalti, dan total potongan per hari, beserta jumlah bulan itu dan gaji bersih.
+1. Ubah status lewat daftar pilihan: **Hadir, Izin, Sakit, Alpa, Libur**. Tombol pensil membuka jendela yang sama.
+2. Untuk **Hadir**, isi jam masuk (dan jam keluar bila ada). **Terlambat** muncul otomatis bila jam masuk melewati toleransi.
+3. Alasan wajib diisi, lalu aplikasi meminta konfirmasi sebelum menyimpan. Perubahan tercatat di log.
+4. Tanggal setelah hari ini **terkunci** sampai harinya tiba. Bulan yang gajinya sudah dikunci juga tidak bisa diubah (buka kunci dulu di menu Gaji).
+5. **Alpa** dipotong gaji harian + penalti, sama seperti izin ditolak. **Libur** menghapus jadwal hari itu (tidak dibayar).
 
 ### Gaji dan slip
 1. Menu **Gaji** menampilkan ringkasan per karyawan untuk bulan yang dipilih.
@@ -77,7 +85,7 @@ Di menu **Presensi**, tekan **Koreksi presensi** (atau **Koreksi** pada baris ya
 4. Jika potongan melebihi gaji pokok, aplikasi memberi peringatan dan gaji bersih ditampilkan Rp0.
 
 ### Pengaturan aturan
-Menu **Pengaturan Aturan** mengubah toleransi, kelipatan, denda, penalti izin ditolak, batas kasbon, dan cara hitung. Nilai berlabel "Asumsi tim" perlu dikonfirmasi owner. Di bagian bawah ada titik dan radius area kedai (geofence): buka menu ini saat berada di kedai, tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai "Di luar area kedai" untuk ditinjau, tidak ditolak.
+Menu **Pengaturan Aturan** mengubah toleransi, kelipatan, denda, penalti alpa dan izin ditolak, dan cara hitung. Batas kasbon dihitung otomatis dari hari hadir, tidak perlu diatur. Nilai berlabel "Asumsi tim" perlu dikonfirmasi owner. Di bagian bawah ada titik dan radius area kedai (geofence): buka menu ini saat berada di kedai, tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai "Di luar area kedai" untuk ditinjau, tidak ditolak.
 Kotak **Coba hitung denda** membantu memeriksa hasil sebelum disimpan.
 
 ### Dasbor

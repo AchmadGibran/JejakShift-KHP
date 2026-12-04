@@ -12,14 +12,9 @@ function analyzeStub(req, opts = {}) {
     const km = haversineKm(p.lat, p.lng, req.lat, req.lng);
     if (hours > 0 && km > 0.5 && km / hours > 120) reasons.push('IMPOSSIBLE_SPEED');
   }
-  if (Math.abs(new Date(req.checkInAt) - new Date(req.shiftStart)) > 3 * 3600000)
-    reasons.push('UNUSUAL_TIME');
+  if (Math.abs(new Date(req.checkInAt) - new Date(req.shiftStart)) > 3 * 3600000) reasons.push('UNUSUAL_TIME');
   const g = opts.geofence;
-  if (
-    g?.enabled &&
-    req.lat != null &&
-    haversineKm(g.lat, g.lng, req.lat, req.lng) * 1000 > g.radiusM
-  ) {
+  if (g?.enabled && req.lat != null && haversineKm(g.lat, g.lng, req.lat, req.lng) * 1000 > g.radiusM) {
     reasons.push('OUTSIDE_GEOFENCE');
   }
   return {
@@ -36,10 +31,7 @@ async function post(url, body, ms) {
   const timer = setTimeout(() => ctl.abort(), ms);
   try {
     const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: ctl.signal,
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal,
     });
     return res;
   } finally {
@@ -68,11 +60,7 @@ async function analyze(req, opts) {
     const result = config.aiMode === 'remote' ? await analyzeRemote(req) : analyzeStub(req, opts);
     return { status: 'ok', result };
   } catch {
-    return {
-      status: 'unavailable',
-      message:
-        'Presensi tersimpan, tetapi belum dianalisis (layanan analisis sedang tidak tersedia).',
-    };
+    return { status: 'unavailable', message: 'Presensi tersimpan, tetapi belum dianalisis (layanan analisis sedang tidak tersedia).' };
   }
 }
 

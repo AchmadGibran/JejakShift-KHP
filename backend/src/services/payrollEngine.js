@@ -2,7 +2,7 @@
 
 /**
  * Mesin potongan gaji. Fungsi murni: tanpa akses DB maupun jam sistem.
- * Aturan bisnis: docs/ASUMSI.md. Gaji bulan = gaji harian x jumlah hari terjadwal pada bulan itu,
+ * Aturan bisnis: docs/ASUMSI.md. Alpa dan izin ditolak diperlakukan sama: potongan harian + tambahan `rejected_leave_penalty`. Gaji bulan = gaji harian x jumlah hari terjadwal pada bulan itu,
  * sehingga seluruh angka berupa bilangan bulat (tanpa pecahan).
  */
 const DEFAULTS = require('../lib/defaultRules');
@@ -39,7 +39,7 @@ function emptyResult(month, dailyWage) {
     totals: {
       lateFines: 0,
       absenceDeductions: 0,
-      rejectedLeavePenalties: 0,
+      absencePenalties: 0,
       kasbon: 0,
       totalDeductions: 0,
     },
@@ -57,6 +57,7 @@ function emptyResult(month, dailyWage) {
  * @param {string[]} input.scheduledDates tanggal terjadwal pada bulan itu
  * @param {{workDate: string, lateMinutes: number}[]} input.attendance
  * @param {{type: 'izin'|'sakit', status: string, startDate: string, endDate: string}[]} input.requests
+ * @param {{date: string, status: 'izin'|'sakit'|'alpa'}[]} [input.overrides] status yang ditetapkan owner (mengalahkan presensi/pengajuan)
  * @param {{amount: number}[]} input.kasbon kasbon disetujui yang dipotong pada bulan ini
  * @param {object} [rulesInput] aturan (nilai bawaan: lib/defaultRules)
  */
@@ -68,6 +69,7 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
     .sort();
   const attendance = new Map((input.attendance || []).map((a) => [a.workDate, a]));
   const leaves = input.requests || [];
+  const overrides = new Map((input.overrides || []).map((o) => [o.date, o.status])); // penetapan owner: izin|sakit|alpa
   const kasbonTotal = (input.kasbon || []).reduce((sum, k) => sum + k.amount, 0);
 
   if (!scheduled.length && !attendance.size && !kasbonTotal) return emptyResult(month, dailyWage);
@@ -75,16 +77,31 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
   const absenceRate =
     rules.absence_deduction_mode === 'fixed' ? rules.absence_fixed_amount : dailyWage;
   const summary = { ...emptyResult(month, dailyWage).summary, scheduledDays: scheduled.length };
-  const totals = {
-    lateFines: 0,
-    absenceDeductions: 0,
-    rejectedLeavePenalties: 0,
-    kasbon: kasbonTotal,
-  };
+  const totals = { lateFines: 0, absenceDeductions: 0, absencePenalties: 0, kasbon: kasbonTotal };
 
   const days = scheduled.map((date) => {
     const day = { date, status: '', lateMinutes: 0, fine: 0, deduction: 0, penalty: 0 };
     const present = attendance.get(date);
+    const forced = overrides.get(date);
+
+    if (forced) {
+      day.status = forced;
+      day.manual = true;
+      if (forced === 'alpa') {
+        summary.absent += 1;
+        day.deduction = absenceRate;
+        day.penalty = rules.rejected_leave_penalty;
+        totals.absenceDeductions += absenceRate;
+        totals.absencePenalties += day.penalty;
+      } else {
+        summary[forced === 'sakit' ? 'sick' : 'leave'] += 1;
+        if (forced === 'sakit' ? rules.approved_sick_deduct : rules.approved_leave_deduct) {
+          day.deduction = absenceRate;
+          totals.absenceDeductions += absenceRate;
+        }
+      }
+      return day;
+    }
 
     if (present) {
       day.lateMinutes = present.lateMinutes;
@@ -118,7 +135,7 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
       day.deduction = absenceRate;
       day.penalty = rules.rejected_leave_penalty;
       totals.absenceDeductions += absenceRate;
-      totals.rejectedLeavePenalties += day.penalty;
+      totals.absencePenalties += day.penalty;
     } else if (byStatus('pending')) {
       day.status = 'menunggu_keputusan';
       summary.pendingRequest += 1;
@@ -126,7 +143,9 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
       day.status = 'alpa';
       summary.absent += 1;
       day.deduction = absenceRate;
+      day.penalty = rules.rejected_leave_penalty; // alpa diperlakukan sama dengan izin ditolak
       totals.absenceDeductions += absenceRate;
+      totals.absencePenalties += day.penalty;
     } else {
       day.status = 'belum_berlangsung';
       summary.upcoming += 1;
@@ -136,7 +155,7 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
 
   const grossPay = dailyWage * scheduled.length;
   const totalDeductions =
-    totals.lateFines + totals.absenceDeductions + totals.rejectedLeavePenalties + totals.kasbon;
+    totals.lateFines + totals.absenceDeductions + totals.absencePenalties + totals.kasbon;
   const exceeds = totalDeductions > grossPay;
 
   return {

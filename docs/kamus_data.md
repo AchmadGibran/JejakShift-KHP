@@ -85,9 +85,20 @@ Seluruh data seed berlabel **DATA CONTOH** (nama fiktif). CSV contoh: `docs/data
 - `audit_log(id, user_id, action, entity, entity_id, detail jsonb, created_at)`: keputusan owner, perubahan aturan, tinjauan, perubahan data.
 
 ## gaji_bulanan.csv (turunan, untuk analitik)
-`employee_id, employee_name, month, daily_wage, scheduled_days, gross_pay, present, late, leave, sick, absent, rejected_leave, late_fines, absence_deductions, rejected_penalties, kasbon, total_deductions, net_salary`. Rumus: `gross_pay = daily_wage × scheduled_days`; `net_salary = gross_pay − late_fines − absence_deductions − rejected_penalties − kasbon` (minimal 0).
+`employee_id, employee_name, month, daily_wage, scheduled_days, gross_pay, present, late, leave, sick, absent, rejected_leave, late_fines, absence_deductions, absence_penalties, kasbon, total_deductions, net_salary`. Rumus: `gross_pay = daily_wage × scheduled_days`; `net_salary = gross_pay − late_fines − absence_deductions − absence_penalties − kasbon` (minimal 0).
 
 ## Rumus potongan (untuk Data Science)
 - `late_fine(m)` = 0 jika m ≤ 20; selain itu `ceil((m − 20) ÷ 10) × 5000` (mode `after_tolerance`) atau `ceil(m ÷ 10) × 5000` (mode `from_zero`).
 - `gross_pay` = `daily_wage × jumlah hari terjadwal bulan itu` (bilangan bulat).
-- Alpa = `daily_wage`; izin ditolak = `daily_wage + 25000`; izin/sakit disetujui = 0.
+- Alpa = izin ditolak = `daily_wage + rejected_leave_penalty` (bawaan 25000); izin/sakit disetujui = 0. Kolom `absence_penalties` memuat tambahan penalti untuk alpa dan izin ditolak.
+
+## day_overrides
+Status satu hari yang ditetapkan owner (Detail karyawan). Mengalahkan presensi dan pengajuan pada tanggal itu.
+| Kolom | Tipe | Deskripsi |
+|---|---|---|
+| user_id, work_date | uuid, date | Kunci utama (satu penetapan per karyawan per tanggal) |
+| status | text | `izin`, `sakit`, atau `alpa` (Hadir = baris `attendance` manual; Libur = jadwal dihapus) |
+| note | text | Alasan (wajib) |
+| set_by, set_at | uuid, timestamptz | Owner yang menetapkan dan waktunya |
+
+`shifts.is_active` (boolean): shift nonaktif tidak bisa dipilih di jadwal baru; riwayat tetap.

@@ -1,4 +1,3 @@
 ﻿id,name,start_time,end_time,crosses_midnight,data_label
 5050aade-77c4-4f16-996e-d282123cded3,Pagi,08:00,16:00,false,DATA CONTOH
-5cc000d8-b693-4e40-a1b1-20cc60d2bd6a,Siang,12:00,20:00,false,DATA CONTOH
-178f08b6-c8d9-4312-8d1e-32b8df6f9d2e,Malam,16:00,24:00,false,DATA CONTOH
+5cc000d8-b693-4e40-a1b1-20cc60d2bd6a,Malam,16:00,01:00,true,DATA CONTOH

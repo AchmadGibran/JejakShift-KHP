@@ -50,17 +50,6 @@ const shiftBounds = (workDate, shift) => {
 };
 
 module.exports = {
-  witaDate,
-  witaMonth,
-  formatWitaTime,
-  parseHM,
-  witaToUtc,
-  addDays,
-  isValidDate,
-  isMonth,
-  monthRange,
-  daysOfMonth,
-  addMonths,
-  weekday,
-  shiftBounds,
+  witaDate, witaMonth, formatWitaTime, parseHM, witaToUtc, addDays, isValidDate, isMonth,
+  monthRange, daysOfMonth, addMonths, weekday, shiftBounds,
 };

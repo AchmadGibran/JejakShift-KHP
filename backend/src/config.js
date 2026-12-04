@@ -8,9 +8,7 @@ let jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret) {
   if (isProd) throw new Error('JWT_SECRET wajib diisi di produksi.');
   jwtSecret = crypto.randomBytes(48).toString('hex'); // sementara, token tidak bertahan setelah restart
-  console.warn(
-    '[config] JWT_SECRET kosong — memakai rahasia acak sementara (hanya untuk pengembangan).',
-  );
+  console.warn('[config] JWT_SECRET kosong — memakai rahasia acak sementara (hanya untuk pengembangan).');
 }
 
 module.exports = {

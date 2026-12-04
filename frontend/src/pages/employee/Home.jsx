@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogIn, LogOut, MapPin } from 'lucide-react';
-import { Alert, Badge, Button, Card, ErrorState, Spinner } from '../../components/ui';
+import { Alert, Badge, Button, Card, ErrorState, Spinner, useConfirm } from '../../components/ui';
 import { useAuth, useToast } from '../../lib/contexts';
 import { useAsync } from '../../lib/hooks';
 import { errorMessage, get, send } from '../../lib/api';
@@ -26,6 +26,7 @@ const REASON_TEXT = {
 export default function Home() {
   const { user } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [now, setNow] = useState(new Date());
   const [busy, setBusy] = useState(false);
   const [formErr, setFormErr] = useState('');
@@ -35,6 +36,7 @@ export default function Home() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
 
   async function act(kind) {
+    if (kind === 'check-out' && !(await confirm({ title: 'Presensi keluar sekarang?', message: 'Pastikan pekerjaan shift ini sudah selesai.', tone: 'warn', confirmLabel: 'Ya, presensi keluar', icon: LogOut }))) return;
     setBusy(true); setFormErr('');
     try {
       const pos = await getPosition();
@@ -60,7 +62,7 @@ export default function Home() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-ink p-6 text-center text-white">
+      <div className="rounded-3xl bg-gradient-to-br from-ink via-[#2a1d14] to-brand p-6 text-center text-white shadow-pop">
         <p className="text-sm text-white/60">{dateLabel(todayWita(now))}</p>
         <p className="num mt-1 text-6xl font-extrabold tracking-tight sm:text-7xl" aria-label="Jam sekarang WITA">{clockWita(now)}</p>
         <p className="mt-1 text-xs text-white/60">WITA</p>
@@ -77,7 +79,7 @@ export default function Home() {
       </Card>
 
       {formErr && <Alert>{formErr}</Alert>}
-      <Button variant="primary" loading={busy} disabled={disabled} onClick={() => act(mode)} className="min-h-[88px] w-full text-xl">
+      <Button variant={mode === 'check-in' ? 'primary' : 'dark'} loading={busy} disabled={disabled} onClick={() => act(mode)} className={`min-h-[88px] w-full !rounded-3xl text-xl ${!disabled && !busy ? 'animate-ring' : ''}`}>
         {mode === 'check-in' ? <LogIn className="h-6 w-6" aria-hidden /> : <LogOut className="h-6 w-6" aria-hidden />}{label}
       </Button>
       {hint && <p className="text-center text-sm text-mute">{hint}</p>}
@@ -94,7 +96,7 @@ export default function Home() {
           </div>
         </Card>
       )}
-      <Link to="/app/pengajuan" className="flex min-h-[56px] items-center justify-between rounded-xl border border-ink px-4 font-semibold hover:bg-white">Ajukan izin, sakit, atau kasbon <span aria-hidden>›</span></Link>
+      <Link to="/app/pengajuan" className="flex min-h-[56px] items-center justify-between rounded-2xl border border-line bg-white px-4 font-semibold shadow-card transition hover:border-accent hover:text-accent">Ajukan izin, sakit, atau kasbon <span aria-hidden>›</span></Link>
     </div>
   );
 }

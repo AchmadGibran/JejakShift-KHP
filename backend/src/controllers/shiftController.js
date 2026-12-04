@@ -1,6 +1,7 @@
 'use strict';
 
-const { query } = require('../db/pool');
+const { query, tx } = require('../db/pool');
+const { witaDate } = require('../lib/time');
 const { handler, ok } = require('../lib/http');
 const { logAudit } = require('../lib/audit');
 const errors = require('../lib/errors');
@@ -13,6 +14,7 @@ const toDto = (shift) => ({
   startTime: String(shift.start_time).slice(0, 5),
   endTime: String(shift.end_time).slice(0, 5),
   crossesMidnight: shift.crosses_midnight,
+  isActive: shift.is_active,
 });
 
 const values = (body) => [body.name, body.startTime, body.endTime, body.crossesMidnight];
@@ -55,4 +57,20 @@ const remove = handler(async (req, res) => {
   ok(res, { deleted: true });
 });
 
-module.exports = { list, create, update, remove };
+/** Menonaktifkan/mengaktifkan shift. clearFuture: kosongkan jadwal shift itu mulai hari ini (riwayat lampau tetap). */
+const setActive = handler(async (req, res) => {
+  const { isActive, clearFuture } = req.body;
+  const out = await tx(async (client) => {
+    const { rows } = await client.query('UPDATE shifts SET is_active = $2 WHERE id = $1 RETURNING *', [req.params.id, isActive]);
+    if (!rows[0]) throw errors.notFound('Shift tidak ditemukan.');
+    let cleared = 0;
+    if (!isActive && clearFuture) {
+      cleared = (await client.query('DELETE FROM schedules WHERE shift_id = $1 AND work_date >= $2', [req.params.id, witaDate()])).rowCount;
+    }
+    await logAudit(client, req.user.id, isActive ? 'activate' : 'deactivate', 'shift', req.params.id, { cleared });
+    return { shift: toDto(rows[0]), cleared };
+  });
+  ok(res, out);
+});
+
+module.exports = { list, create, update, remove, setActive };

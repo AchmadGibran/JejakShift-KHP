@@ -23,7 +23,7 @@
 | Pengajuan | Setuju/tolak, kasbon ke bulan terkunci | Status sesuai; `MONTH_LOCKED` | — | **Belum dijalankan** (perlu PostgreSQL) | — |
 | Potongan | Tabel denda (20/21/30/31/40/41/60 mnt) dua mode | 0/5k/5k/10k/10k/15k/20k; from_zero sesuai | sesuai | Lulus (shim) | — |
 | Gaji | Kasus emas: telat 25 + 45, izin ditolak, kasbon 200rb, gaji 3jt/25 hari | Potongan 365.000; bersih 2.635.000 | sesuai (mesin) dan sesuai pada data seed (Raka, bulan lalu) | Lulus (shim) | Pembulatan 2 desimal ditambah untuk galat floating-point |
-| Gaji | Gaji harian × hari terjadwal (Rp100.000 × 27 hari), 1 alpa | Gaji 2.700.000; potongan 100.000; bersih 2.600.000; semua bilangan bulat | sesuai | Lulus (shim) | Mengganti model gaji pokok ÷ hari (yang menghasilkan pecahan) |
+| Gaji | Gaji harian × hari terjadwal (Rp100.000 × 27 hari), 1 alpa | Gaji 2.700.000; potongan 125.000 (100.000 + Rp25.000); bersih 2.575.000; semua bilangan bulat | sesuai | Lulus (shim) | Mengganti model gaji pokok ÷ hari (yang menghasilkan pecahan) |
 | Struktur rute | Memuat 12 router dengan express tiruan | Semua handler terdefinisi; 38 rute sinkron dengan OpenAPI | sesuai | Lulus (skrip, express tiruan) | `api.test.js` perlu dijalankan ulang oleh tim setelah refactor controller |
 | Gaji | Bulan tanpa data | `hasData=false`, pesan, tanpa error | sesuai | Lulus (shim) | — |
 | Gaji | Alpa, sakit disetujui, batas 20 mnt, melebihi gaji, hari belum berlangsung, pending, mode tetap | Sesuai `02_ATURAN_BISNIS` | sesuai | Lulus (shim) | — |
@@ -41,3 +41,5 @@
 | Frontend | `npm run build`, Vitest, ESLint, tampilan ponsel 390 px, status aksi, akses publik | — | — | **Belum dijalankan** | — |
 | Infrastruktur | `docker compose up`, deploy Render/Netlify/Neon | — | — | **Belum dijalankan** | — |
 | Penerimaan | Demonstrasi ke owner dan 1–2 karyawan | — | — | **Belum dilakukan** | — |
+| Gaji | Alpa diperlakukan sama dengan izin ditolak (harian + Rp25.000); penalti mengikuti aturan | Total potongan alpa = izin ditolak = 145.000 (gaji harian 120.000) | sesuai | Lulus (shim sederhana, hanya mesin) | Aturan diubah dari alpa = harian saja; uji ulang jalankan `npm test` |
+| Gaji | Override owner: alpa mengalahkan presensi (145.000), izin/sakit tanpa potongan, override mengalahkan izin ditolak | sesuai tabel | sesuai (mesin) | Lulus (shim sederhana, hanya mesin) | Backend/UI baru (Detail karyawan, jadwal massal, batas kasbon, konfirmasi) belum diuji ke PostgreSQL asli dan browser: jalankan `npm test`, migrasi 004, dan uji manual |

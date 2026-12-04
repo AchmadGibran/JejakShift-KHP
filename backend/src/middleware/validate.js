@@ -18,22 +18,16 @@ const messages = {
   'array.max': '{{#label}} terlalu banyak (maksimal {{#limit}}).',
 };
 
-const validate =
-  (schema, source = 'body') =>
-  (req, _res, next) => {
-    const { value, error } = schema.validate(req[source], {
-      abortEarly: false,
-      stripUnknown: true,
-      convert: true,
-      messages,
-      errors: { wrap: { label: false } },
-    });
-    if (error) {
-      const details = error.details.map((d) => ({ field: d.path.join('.'), message: d.message }));
-      return next(validation(details[0]?.message || 'Data tidak valid.', details));
-    }
-    req[source] = value;
-    return next();
-  };
+const validate = (schema, source = 'body') => (req, _res, next) => {
+  const { value, error } = schema.validate(req[source], {
+    abortEarly: false, stripUnknown: true, convert: true, messages, errors: { wrap: { label: false } },
+  });
+  if (error) {
+    const details = error.details.map((d) => ({ field: d.path.join('.'), message: d.message }));
+    return next(validation(details[0]?.message || 'Data tidak valid.', details));
+  }
+  req[source] = value;
+  return next();
+};
 
 module.exports = { validate, Joi };

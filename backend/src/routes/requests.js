@@ -11,6 +11,7 @@ const byId = validate(schemas.idParam, 'params');
 router.use(authenticate);
 
 router.post('/', requireRole('employee'), validate(schemas.requestCreate), controller.create);
+router.get('/kasbon-limit', requireRole('employee'), controller.kasbonLimit);
 router.get('/', validate(schemas.requestQuery, 'query'), controller.list);
 router.patch(
   '/:id/decision',

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Alert, Button, Card, EmptyState, ErrorState, Field, Modal, MonthPicker, PageHeader, RequestStatusBadge, Spinner } from '../../components/ui';
+import { Check, X } from 'lucide-react';
+import { Alert, Button, Card, EmptyState, ErrorState, Field, Modal, MonthPicker, PageHeader, RequestStatusBadge, Spinner, useConfirm } from '../../components/ui';
 import { useAsync } from '../../lib/hooks';
 import { useToast } from '../../lib/contexts';
 import { errorMessage, get, send } from '../../lib/api';
@@ -7,6 +8,7 @@ import { REQUEST_STATUS, REQUEST_TYPE, currentMonth, dateLabel, rupiah } from '.
 
 function Decision({ target, onClose, onDone }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [note, setNote] = useState('');
   const [dm, setDm] = useState(currentMonth());
   const [busy, setBusy] = useState(false);
@@ -16,7 +18,15 @@ function Decision({ target, onClose, onDone }) {
   const approve = decision === 'approved';
 
   async function submit() {
-    setBusy(true); setErr('');
+    setErr('');
+    const what = `${req.employeeName} · ${REQUEST_TYPE[req.type]}${req.type === 'kasbon' ? ` ${rupiah(req.amount)}` : ''}`;
+    const ok = await confirm({
+      title: approve ? 'Setujui pengajuan ini?' : 'Tolak pengajuan ini?',
+      message: `${what}\n${approve ? (req.type === 'kasbon' ? `Kasbon dipotong dari gaji bulan ${dm}.` : 'Karyawan tidak dipotong untuk tanggal pengajuan.') : (req.type === 'kasbon' ? 'Kasbon tidak dicairkan.' : 'Tanggal itu dihitung tidak hadir: potongan harian + penalti.')}\nKeputusan tidak bisa dibatalkan.`,
+      tone: approve ? 'success' : 'danger', confirmLabel: approve ? 'Ya, setujui' : 'Ya, tolak', icon: approve ? Check : X,
+    });
+    if (!ok) return;
+    setBusy(true);
     try {
       await send('patch', `/requests/${req.id}/decision`, { decision, note, ...(req.type === 'kasbon' && approve ? { deductMonth: dm } : {}) });
       toast.success(approve ? 'Pengajuan disetujui.' : 'Pengajuan ditolak.'); setNote(''); onDone(); onClose();
@@ -32,7 +42,7 @@ function Decision({ target, onClose, onDone }) {
           <Field label="Dipotong dari gaji bulan" htmlFor="dm" hint="Kasbon dipotong sekali penuh pada bulan ini."><MonthPicker value={dm} onChange={setDm} label="Bulan potong" /></Field>
         )}
         <Field label="Catatan (opsional)" htmlFor="nt"><textarea id="nt" rows={2} maxLength={300} className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <Button variant={approve ? 'primary' : 'danger'} loading={busy} onClick={submit} className="w-full">{approve ? 'Setujui' : 'Tolak'}</Button>
+        <Button variant={approve ? 'primary' : 'dangerSolid'} icon={approve ? Check : X} loading={busy} onClick={submit} className="w-full">{approve ? 'Setujui' : 'Tolak'}</Button>
       </div>
     </Modal>
   );
@@ -68,8 +78,8 @@ export default function Confirmations() {
                 {r.deductMonth && <p className="mt-1 text-sm text-mute">Dipotong bulan {r.deductMonth}.</p>}
                 {r.status === 'pending' && (
                   <div className="mt-3 flex gap-2">
-                    <Button variant="primary" onClick={() => setTarget({ req: r, decision: 'approved' })}>Setujui</Button>
-                    <Button variant="danger" onClick={() => setTarget({ req: r, decision: 'rejected' })}>Tolak</Button>
+                    <Button variant="primary" icon={Check} onClick={() => setTarget({ req: r, decision: 'approved' })}>Setujui</Button>
+                    <Button variant="danger" icon={X} onClick={() => setTarget({ req: r, decision: 'rejected' })}>Tolak</Button>
                   </div>
                 )}
               </Card>

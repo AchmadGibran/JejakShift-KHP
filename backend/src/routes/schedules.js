@@ -10,5 +10,6 @@ router.use(authenticate);
 
 router.get('/', validate(schemas.scheduleQuery, 'query'), controller.list);
 router.put('/', requireRole('owner'), validate(schemas.scheduleBulk), controller.bulkUpdate);
+router.post('/apply', requireRole('owner'), validate(schemas.scheduleApply), controller.apply);
 
 module.exports = router;

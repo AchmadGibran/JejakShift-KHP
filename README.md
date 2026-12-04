@@ -33,7 +33,7 @@ Express API ── Joi (validasi) ── mesin potongan (fungsi murni) ──►
 Data contoh dibuat tim (5 karyawan fiktif, 3 bulan, PRNG tetap) oleh `backend/seed/data.js`; cara pembuatan dan keterbatasan ada di `docs/kamus_data.md`. Tidak memuat data pribadi atau gaji asli.
 
 ## Endpoint ringkas
-Auth, karyawan, shift & jadwal, presensi (+koreksi owner), pengajuan, aturan, gaji (+kunci bulan), ekspor CSV, chatbot, health — tabel lengkap di `docs/API.md` dan Swagger `/api/docs`.
+Auth, karyawan, shift & jadwal, presensi (+koreksi owner lewat Detail karyawan), jadwal massal, batas kasbon otomatis, pengajuan, aturan, gaji (+kunci bulan), ekspor CSV, chatbot, health — tabel lengkap di `docs/API.md` dan Swagger `/api/docs`.
 
 ## Mendapatkan akun demo
 Akun dibuat oleh `npm run seed`: `owner`, `raka`, `sari`, `dimas`, `nia`, `bayu`. Kata sandi semuanya = nilai `DEMO_PASSWORD` di `backend/.env` (tidak ada di repo).

@@ -1,28 +1,9 @@
 const TZ = 'Asia/Makassar';
-const MONTHS = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 export const rupiah = (n) =>
-  n === null || n === undefined
-    ? '—'
-    : new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-      }).format(n);
+  n === null || n === undefined ? '—' : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
 export const monthLabel = (ym) => {
   const [y, m] = ym.split('-').map(Number);
@@ -40,25 +21,9 @@ export const dateLabel = (ymd, withDay = true) => {
 export const dayNumber = (ymd) => Number(ymd.slice(8));
 export const weekdayShort = (ymd) => DAYS[new Date(`${ymd}T00:00:00Z`).getUTCDay()].slice(0, 3);
 
-const hm = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
-const hms = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
-const ymdFmt = new Intl.DateTimeFormat('en-CA', {
-  timeZone: TZ,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+const hm = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+const hms = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export const timeWita = (iso) => (iso ? hm.format(new Date(iso)) : '—');
 export const clockWita = (d = new Date()) => hms.format(d);
@@ -72,21 +37,10 @@ export const addMonths = (ym, n) => {
 };
 
 export const REQUEST_TYPE = { izin: 'Izin', sakit: 'Sakit', kasbon: 'Kasbon' };
-export const REQUEST_STATUS = {
-  pending: 'Menunggu',
-  approved: 'Disetujui',
-  rejected: 'Ditolak',
-  cancelled: 'Dibatalkan',
-};
+export const REQUEST_STATUS = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak', cancelled: 'Dibatalkan' };
 export const DAY_STATUS = {
-  hadir: 'Hadir',
-  terlambat: 'Terlambat',
-  izin: 'Izin',
-  sakit: 'Sakit',
-  izin_ditolak: 'Izin ditolak',
-  alpa: 'Alpa',
-  menunggu_keputusan: 'Menunggu keputusan',
-  belum_berlangsung: 'Belum berlangsung',
+  hadir: 'Hadir', terlambat: 'Terlambat', izin: 'Izin', sakit: 'Sakit', izin_ditolak: 'Izin ditolak',
+  alpa: 'Alpa', menunggu_keputusan: 'Menunggu keputusan', belum_berlangsung: 'Belum berlangsung',
 };
 export const AI_REASON = {
   LOW_ACCURACY: 'Akurasi lokasi tidak wajar',

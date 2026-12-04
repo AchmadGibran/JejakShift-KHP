@@ -1,7 +1,6 @@
 const esc = (v) => {
   if (v === null || v === undefined) return '';
-  let s =
-    v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  let s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
   if (/^[=+\-@]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // cegah formula injection di spreadsheet
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };

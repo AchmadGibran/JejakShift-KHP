@@ -11,6 +11,7 @@ import EmpSlip from './pages/employee/Slip';
 import Overview from './pages/owner/Overview';
 import Confirmations from './pages/owner/Confirmations';
 import Staff from './pages/owner/Staff';
+import StaffDetail from './pages/owner/StaffDetail';
 import Attendance from './pages/owner/Attendance';
 import Payroll from './pages/owner/Payroll';
 import Rules from './pages/owner/Rules';
@@ -38,31 +39,18 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Root />} />
-      <Route
-        path="/app"
-        element={
-          <Guard role="employee">
-            <EmployeeLayout />
-          </Guard>
-        }
-      >
+      <Route path="/app" element={<Guard role="employee"><EmployeeLayout /></Guard>}>
         <Route index element={<EmpHome />} />
         <Route path="riwayat" element={<EmpHistory />} />
         <Route path="pengajuan" element={<EmpRequests />} />
         <Route path="slip" element={<EmpSlip />} />
         <Route path="panduan" element={<Guide />} />
       </Route>
-      <Route
-        path="/owner"
-        element={
-          <Guard role="owner">
-            <OwnerLayout />
-          </Guard>
-        }
-      >
+      <Route path="/owner" element={<Guard role="owner"><OwnerLayout /></Guard>}>
         <Route index element={<Overview />} />
         <Route path="konfirmasi" element={<Confirmations />} />
         <Route path="karyawan" element={<Staff />} />
+        <Route path="karyawan/:id" element={<StaffDetail />} />
         <Route path="presensi" element={<Attendance />} />
         <Route path="gaji" element={<Payroll />} />
         <Route path="aturan" element={<Rules />} />

@@ -29,23 +29,9 @@ const attendanceCsv = handler(async (req, res) => {
     [first, last],
   );
   sendCsv(res, `presensi_${month}.csv`, rows, [
-    'id',
-    'employee_id',
-    'employee_name',
-    'work_date',
-    'shift',
-    'check_in_at',
-    'check_out_at',
-    'late_minutes',
-    'in_lat',
-    'in_lng',
-    'in_accuracy_m',
-    'ai_status',
-    'is_suspicious',
-    'ai_score',
-    'ai_reasons',
-    'owner_review',
-    'source',
+    'id', 'employee_id', 'employee_name', 'work_date', 'shift', 'check_in_at', 'check_out_at',
+    'late_minutes', 'in_lat', 'in_lng', 'in_accuracy_m', 'ai_status', 'is_suspicious', 'ai_score',
+    'ai_reasons', 'owner_review', 'source',
   ]);
 });
 
@@ -61,17 +47,8 @@ const requestsCsv = handler(async (req, res) => {
     [first, last],
   );
   sendCsv(res, `pengajuan_${month}.csv`, rows, [
-    'id',
-    'employee_id',
-    'employee_name',
-    'type',
-    'start_date',
-    'end_date',
-    'amount',
-    'status',
-    'decided_at',
-    'deduct_month',
-    'created_at',
+    'id', 'employee_id', 'employee_name', 'type', 'start_date', 'end_date', 'amount', 'status',
+    'decided_at', 'deduct_month', 'created_at',
   ]);
 });
 
@@ -92,30 +69,15 @@ const payrollCsv = handler(async (req, res) => {
     rejected_leave: p.summary.rejectedLeave,
     late_fines: p.totals.lateFines,
     absence_deductions: p.totals.absenceDeductions,
-    rejected_penalties: p.totals.rejectedLeavePenalties,
+    absence_penalties: p.totals.absencePenalties,
     kasbon: p.totals.kasbon,
     total_deductions: p.totals.totalDeductions,
     net_salary: p.netSalary,
   }));
   sendCsv(res, `gaji_${month}.csv`, rows, [
-    'employee_id',
-    'employee_name',
-    'month',
-    'daily_wage',
-    'scheduled_days',
-    'gross_pay',
-    'present',
-    'late',
-    'leave',
-    'sick',
-    'absent',
-    'rejected_leave',
-    'late_fines',
-    'absence_deductions',
-    'rejected_penalties',
-    'kasbon',
-    'total_deductions',
-    'net_salary',
+    'employee_id', 'employee_name', 'month', 'daily_wage', 'scheduled_days', 'gross_pay', 'present',
+    'late', 'leave', 'sick', 'absent', 'rejected_leave', 'late_fines', 'absence_deductions',
+    'absence_penalties', 'kasbon', 'total_deductions', 'net_salary',
   ]);
 });
 

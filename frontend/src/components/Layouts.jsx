@@ -1,111 +1,59 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import {
-  BookOpen,
-  CalendarDays,
-  ClipboardCheck,
-  FileText,
-  Home,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Receipt,
-  Settings,
-  ShieldAlert,
-  Users,
-  X,
-  History,
-  HelpCircle,
-  Wallet,
-} from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardCheck, Coffee, FileText, Home, KeyRound, LayoutDashboard, LogOut, Menu, Receipt, Settings, ShieldAlert, Users, X, History, HelpCircle, Wallet } from 'lucide-react';
 import { useAuth, useMeta } from '../lib/contexts';
 import ChatWidget from './ChatWidget';
 import ChangePassword from './Account';
-import { Badge, cx } from './ui';
+import { useConfirm, cx } from './ui';
 
 const DemoBanner = () => {
   const { demo } = useMeta();
-  return demo ? (
-    <div className="no-print bg-ink px-3 py-1.5 text-center text-xs font-semibold text-white">
-      Mode demonstrasi — seluruh data adalah DATA CONTOH, bukan data asli kedai.
-    </div>
-  ) : null;
+  return demo ? <div className="no-print bg-brand px-3 py-1.5 text-center text-xs font-semibold text-white">Mode demonstrasi — seluruh data adalah DATA CONTOH, bukan data asli kedai.</div> : null;
 };
 
-function Header({ title, left }) {
+const Brand = ({ light }) => (
+  <div className="flex items-center gap-2.5">
+    <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-ink text-white shadow-sm"><Coffee className="h-5 w-5" aria-hidden /></span>
+    <span className={cx('font-display text-lg font-extrabold leading-none', light && 'text-white')}>Hitam Putih<span className="block text-[10px] font-semibold uppercase tracking-widest opacity-60">Presensi &amp; Gaji</span></span>
+  </div>
+);
+
+const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+function Header({ left, brand }) {
   const { user, logout } = useAuth();
+  const confirm = useConfirm();
   const [pw, setPw] = useState(false);
+  const out = async () => { if (await confirm({ title: 'Keluar dari akun?', message: 'Kamu perlu masuk lagi untuk membuka aplikasi.', tone: 'warn', confirmLabel: 'Keluar', icon: LogOut })) logout(); };
   return (
-    <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-white px-3 py-2 sm:px-5">
-      <div className="flex items-center gap-2">
-        {left}
-        <span className="text-lg font-extrabold">{title}</span>
-      </div>
+    <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line/70 bg-white/80 px-3 py-2 backdrop-blur-md sm:px-5">
+      <div className="flex items-center gap-2">{left}{brand}</div>
       <div className="flex items-center gap-1">
-        <span className="mr-1 hidden text-sm text-mute sm:inline">{user.name}</span>
-        <button
-          onClick={() => setPw(true)}
-          aria-label="Ganti kata sandi"
-          className="grid h-11 w-11 place-items-center rounded-lg hover:bg-wash"
-        >
-          <KeyRound className="h-5 w-5" />
-        </button>
-        <button
-          onClick={logout}
-          aria-label="Keluar"
-          className="grid h-11 w-11 place-items-center rounded-lg hover:bg-wash"
-        >
-          <LogOut className="h-5 w-5" />
-        </button>
+        <span className="mr-1 hidden items-center gap-2 text-sm font-semibold sm:flex">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">{initials(user.name)}</span>{user.name}
+        </span>
+        <button onClick={() => setPw(true)} aria-label="Ganti kata sandi" title="Ganti kata sandi" className="grid h-10 w-10 place-items-center rounded-xl text-mute transition hover:bg-info-soft hover:text-info"><KeyRound className="h-5 w-5" /></button>
+        <button onClick={out} aria-label="Keluar" title="Keluar" className="grid h-10 w-10 place-items-center rounded-xl text-mute transition hover:bg-danger-soft hover:text-danger"><LogOut className="h-5 w-5" /></button>
       </div>
       <ChangePassword open={pw} onClose={() => setPw(false)} />
     </header>
   );
 }
 
-const EMP_NAV = [
-  ['/app', 'Beranda', Home, true],
-  ['/app/riwayat', 'Riwayat', History],
-  ['/app/pengajuan', 'Pengajuan', FileText],
-  ['/app/slip', 'Slip', Receipt],
-  ['/app/panduan', 'Bantuan', HelpCircle],
-];
+const EMP_NAV = [['/app', 'Beranda', Home, true], ['/app/riwayat', 'Riwayat', History], ['/app/pengajuan', 'Pengajuan', FileText], ['/app/slip', 'Slip', Receipt], ['/app/panduan', 'Bantuan', HelpCircle]];
 
 export function EmployeeLayout() {
   return (
-    <div className="min-h-screen bg-wash pb-24">
+    <div className="min-h-screen bg-wash pb-28">
       <DemoBanner />
-      <Header title="Kedai Hitam Putih" />
-      <main className="mx-auto max-w-xl p-4">
-        <Outlet />
-      </main>
-      <nav
-        aria-label="Navigasi utama"
-        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white"
-      >
-        <ul className="mx-auto flex max-w-xl">
+      <Header brand={<Brand />} />
+      <main className="mx-auto max-w-xl p-4"><Outlet /></main>
+      <nav aria-label="Navigasi utama" className="no-print fixed inset-x-3 bottom-3 z-30 mx-auto max-w-xl">
+        <ul className="flex rounded-3xl border border-white/10 bg-ink p-1.5 shadow-pop">
           {EMP_NAV.map(([to, label, Icon, end]) => (
             <li key={to} className="flex-1">
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cx(
-                    'flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-semibold',
-                    isActive ? 'text-ink' : 'text-mute',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={cx('h-6 w-6', isActive && 'stroke-[2.5]')} aria-hidden />
-                    {label}
-                    <span
-                      className={cx('h-0.5 w-6 rounded', isActive ? 'bg-ink' : 'bg-transparent')}
-                    />
-                  </>
-                )}
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition', isActive ? 'bg-white text-ink' : 'text-white/60 hover:text-white')}>
+                <Icon className="h-5 w-5" aria-hidden />{label}
               </NavLink>
             </li>
           ))}
@@ -117,14 +65,9 @@ export function EmployeeLayout() {
 }
 
 const OWN_NAV = [
-  ['/owner', 'Ringkasan', LayoutDashboard, true],
-  ['/owner/konfirmasi', 'Konfirmasi', ClipboardCheck],
-  ['/owner/karyawan', 'Karyawan & Jadwal', Users],
-  ['/owner/presensi', 'Presensi', CalendarDays],
-  ['/owner/gaji', 'Gaji', Wallet],
-  ['/owner/aturan', 'Pengaturan Aturan', Settings],
-  ['/owner/dasbor', 'Dasbor', ShieldAlert],
-  ['/owner/panduan', 'Panduan', BookOpen],
+  ['/owner', 'Ringkasan', LayoutDashboard, true], ['/owner/konfirmasi', 'Konfirmasi', ClipboardCheck], ['/owner/karyawan', 'Karyawan & Jadwal', Users],
+  ['/owner/presensi', 'Presensi', CalendarDays], ['/owner/gaji', 'Gaji', Wallet], ['/owner/aturan', 'Pengaturan Aturan', Settings],
+  ['/owner/dasbor', 'Dasbor', ShieldAlert], ['/owner/panduan', 'Panduan', BookOpen],
 ];
 
 export function OwnerLayout() {
@@ -134,69 +77,32 @@ export function OwnerLayout() {
     <ul className="space-y-1 p-3">
       {OWN_NAV.map(([to, label, Icon, end]) => (
         <li key={to}>
-          <NavLink
-            to={to}
-            end={end}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              cx(
-                'flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-semibold',
-                isActive ? 'bg-ink text-white' : 'hover:bg-wash',
-              )
-            }
-          >
-            <Icon className="h-5 w-5" aria-hidden />
-            {label}
+          <NavLink to={to} end={end} onClick={() => setOpen(false)} className={({ isActive }) => cx('flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition', isActive ? 'bg-white text-ink shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white')}>
+            <Icon className="h-5 w-5" aria-hidden />{label}
           </NavLink>
         </li>
       ))}
     </ul>
   );
+  const side = 'bg-gradient-to-b from-ink to-[#2a1d14]';
   return (
     <div className="min-h-screen bg-wash md:flex" key={pathname.startsWith('/owner') ? 'o' : 'x'}>
-      <aside className="no-print hidden w-60 shrink-0 border-r border-line bg-white md:block">
-        <div className="flex items-center gap-2 p-4">
-          <span className="text-lg font-extrabold">Hitam Putih</span>
-          <Badge tone="dark">Owner</Badge>
-        </div>
-        {links}
+      <aside className={cx('no-print hidden w-64 shrink-0 md:block', side)}>
+        <div className="sticky top-0"><div className="p-5"><Brand light /></div>{links}</div>
       </aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Menu">
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setOpen(false)}
-            aria-hidden
-          />
-          <div className="absolute inset-y-0 left-0 w-64 bg-white">
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Tutup menu"
-              className="m-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-wash"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <div className="absolute inset-0 animate-fade-in bg-ink/60" onClick={() => setOpen(false)} aria-hidden />
+          <div className={cx('absolute inset-y-0 left-0 w-72 animate-fade-in', side)}>
+            <div className="flex items-center justify-between p-4"><Brand light /><button onClick={() => setOpen(false)} aria-label="Tutup menu" className="grid h-10 w-10 place-items-center rounded-xl text-white hover:bg-white/10"><X className="h-5 w-5" /></button></div>
             {links}
           </div>
         </div>
       )}
       <div className="min-w-0 flex-1">
         <DemoBanner />
-        <Header
-          title="Panel Owner"
-          left={
-            <button
-              onClick={() => setOpen(true)}
-              aria-label="Buka menu"
-              className="grid h-11 w-11 place-items-center rounded-lg hover:bg-wash md:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          }
-        />
-        <main className="max-w-[88rem] p-4 sm:p-6">
-          <Outlet />
-        </main>
+        <Header brand={<span className="font-display text-lg font-extrabold">Panel Owner</span>} left={<button onClick={() => setOpen(true)} aria-label="Buka menu" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-wash md:hidden"><Menu className="h-5 w-5" /></button>} />
+        <main className="max-w-[88rem] p-4 sm:p-6"><Outlet /></main>
       </div>
       <ChatWidget />
     </div>

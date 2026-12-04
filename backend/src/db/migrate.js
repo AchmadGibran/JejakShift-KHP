@@ -7,10 +7,7 @@ async function migrate() {
     'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())',
   );
   const dir = path.join(__dirname, '..', '..', 'migrations');
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort();
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   const { rows } = await query('SELECT name FROM schema_migrations');
   const done = new Set(rows.map((r) => r.name));
   for (const file of files) {

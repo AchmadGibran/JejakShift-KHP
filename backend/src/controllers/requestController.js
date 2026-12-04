@@ -5,7 +5,7 @@ const { handler, ok } = require('../lib/http');
 const { logAudit } = require('../lib/audit');
 const errors = require('../lib/errors');
 const time = require('../lib/time');
-const { getRules } = require('../services/rulesService');
+const payroll = require('../services/payrollService');
 
 const MAX_SPAN_DAYS = 31;
 const MAX_SICK_BACKDATE_DAYS = 7;
@@ -43,10 +43,7 @@ async function validateLeaveRange(user, body, today) {
     throw fieldError('startDate', 'Izin harus diajukan untuk hari ini atau setelahnya.');
   }
   if (type === 'sakit' && startDate < time.addDays(today, -MAX_SICK_BACKDATE_DAYS)) {
-    throw fieldError(
-      'startDate',
-      `Sakit hanya bisa diajukan sampai ${MAX_SICK_BACKDATE_DAYS} hari ke belakang.`,
-    );
+    throw fieldError('startDate', `Sakit hanya bisa diajukan sampai ${MAX_SICK_BACKDATE_DAYS} hari ke belakang.`);
   }
   const overlap = await query(
     `SELECT 1 FROM requests
@@ -55,10 +52,7 @@ async function validateLeaveRange(user, body, today) {
     [user.id, startDate, endDate],
   );
   if (overlap.rowCount) {
-    throw errors.conflict(
-      'OVERLAPPING_REQUEST',
-      'Sudah ada pengajuan izin/sakit pada tanggal tersebut.',
-    );
+    throw errors.conflict('OVERLAPPING_REQUEST', 'Sudah ada pengajuan izin/sakit pada tanggal tersebut.');
   }
   return { startDate, endDate };
 }
@@ -68,10 +62,12 @@ const create = handler(async (req, res) => {
   let range = { startDate: null, endDate: null };
 
   if (body.type === 'kasbon') {
-    const { max_kasbon: maxKasbon } = await getRules();
     if (!body.amount) throw fieldError('amount', 'Nominal kasbon wajib diisi.');
-    if (body.amount > maxKasbon) {
-      throw fieldError('amount', `Nominal kasbon maksimal Rp${maxKasbon.toLocaleString('id-ID')}.`);
+    const lim = await payroll.kasbonAllowance(req.user.id, time.witaMonth());
+    if (body.amount > lim.allowance) {
+      throw fieldError('amount', lim.allowance <= 0
+        ? 'Belum ada batas kasbon: batas dihitung dari gaji hari yang sudah kamu hadiri bulan ini.'
+        : `Kasbon melebihi batas. Batas saat ini Rp${lim.allowance.toLocaleString('id-ID')} (${lim.presentDays} hari hadir × gaji harian, dikurangi kasbon aktif).`);
     }
   } else {
     range = await validateLeaveRange(req.user, body, time.witaDate());
@@ -91,6 +87,9 @@ const create = handler(async (req, res) => {
   );
   ok(res, toDto(rows[0]), null, 201);
 });
+
+/** Batas kasbon yang berlaku bagi karyawan yang sedang masuk (ditampilkan di formulir pengajuan). */
+const kasbonLimit = handler(async (req, res) => ok(res, await payroll.kasbonAllowance(req.user.id, time.witaMonth())));
 
 const list = handler(async (req, res) => {
   const { status, type, month } = req.query;
@@ -123,10 +122,7 @@ const decide = handler(async (req, res) => {
     const isKasbonApproval = request.type === 'kasbon' && decision === 'approved';
     const month = isKasbonApproval ? deductMonth || time.witaMonth() : null;
     if (month) {
-      const locked = await client.query(
-        'SELECT 1 FROM payroll_snapshots WHERE month = $1 LIMIT 1',
-        [month],
-      );
+      const locked = await client.query('SELECT 1 FROM payroll_snapshots WHERE month = $1 LIMIT 1', [month]);
       if (locked.rowCount) {
         throw errors.conflict(
           'MONTH_LOCKED',
@@ -165,4 +161,4 @@ const cancel = handler(async (req, res) => {
   ok(res, toDto(rows[0]));
 });
 
-module.exports = { create, list, decide, cancel };
+module.exports = { create, list, kasbonLimit, decide, cancel };

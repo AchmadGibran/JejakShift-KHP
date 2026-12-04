@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
-import { Plus } from 'lucide-react';
-import { Alert, Button, Card, EmptyState, ErrorState, Field, Modal, PageHeader, RequestStatusBadge, Spinner } from '../../components/ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Ban, Plus, Send, Wallet } from 'lucide-react';
+import { Alert, Button, Card, EmptyState, ErrorState, Field, Modal, PageHeader, RequestStatusBadge, Spinner, useConfirm } from '../../components/ui';
 import { useAsync } from '../../lib/hooks';
 import { useToast } from '../../lib/contexts';
 import { errorMessage, fieldErrors, get, send } from '../../lib/api';
@@ -10,13 +10,19 @@ const empty = () => ({ type: 'izin', startDate: todayWita(), endDate: '', reason
 
 function NewRequest({ open, onClose, onDone }) {
   const toast = useToast();
+  const confirm = useConfirm();
+  const [limit, setLimit] = useState(null);
   const [f, setF] = useState(empty());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState({});
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  useEffect(() => { if (open) get('/requests/kasbon-limit').then((r) => setLimit(r.data)).catch(() => setLimit(null)); }, [open]);
 
   async function submit(e) {
-    e.preventDefault(); setBusy(true); setErr({});
+    e.preventDefault(); setErr({});
+    const what = f.type === 'kasbon' ? `kasbon ${rupiah(Number(f.amount) || 0)}` : `${REQUEST_TYPE[f.type].toLowerCase()} mulai ${dateLabel(f.startDate, false)}`;
+    if (!(await confirm({ title: 'Kirim pengajuan?', message: `Pengajuan ${what} akan dikirim ke owner dan tidak bisa diubah (hanya bisa dibatalkan selama masih menunggu).`, tone: 'primary', confirmLabel: 'Ya, kirim', icon: Send }))) return;
+    setBusy(true);
     const body = { type: f.type, reason: f.reason };
     if (f.type === 'kasbon') body.amount = Number(f.amount) || 0;
     else { body.startDate = f.startDate; if (f.endDate) body.endDate = f.endDate; }
@@ -33,12 +39,18 @@ function NewRequest({ open, onClose, onDone }) {
           <legend className="mb-1 text-sm font-semibold">Jenis pengajuan</legend>
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(REQUEST_TYPE).map(([k, v]) => (
-              <label key={k} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold ${f.type === k ? 'border-ink bg-ink text-white' : 'border-ink/30'}`}>
+              <label key={k} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition ${f.type === k ? 'border-accent bg-accent text-white' : 'border-line bg-white hover:border-ink/30'}`}>
                 <input type="radio" name="type" value={k} checked={f.type === k} onChange={set('type')} className="sr-only" />{v}
               </label>
             ))}
           </div>
         </fieldset>
+        {f.type === 'kasbon' && limit && (
+          <Alert tone={limit.allowance > 0 ? 'success' : 'warn'}>
+            <p className="flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4" aria-hidden />Batas kasbon kamu saat ini: {rupiah(limit.allowance)}</p>
+            <p className="mt-1 text-xs">{limit.presentDays} hari hadir bulan ini × {rupiah(limit.dailyWage)} = {rupiah(limit.earned)}{limit.committed ? `, dikurangi kasbon aktif ${rupiah(limit.committed)}` : ''}.</p>
+          </Alert>
+        )}
         {f.type === 'kasbon' ? (
           <Field label="Nominal kasbon (Rp)" htmlFor="amt" error={err.amount} hint="Dipotong sekali penuh dari gaji.">
             <input id="amt" inputMode="numeric" type="number" min="1" className="input" value={f.amount} onChange={set('amount')} />
@@ -50,7 +62,7 @@ function NewRequest({ open, onClose, onDone }) {
           </div>
         )}
         <Field label="Alasan" htmlFor="rs" error={err.reason}><textarea id="rs" rows={3} maxLength={300} className="input" value={f.reason} onChange={set('reason')} /></Field>
-        <Button type="submit" variant="primary" loading={busy} className="w-full">Kirim pengajuan</Button>
+        <Button type="submit" variant="primary" icon={Send} loading={busy} className="w-full">Kirim pengajuan</Button>
       </form>
     </Modal>
   );
@@ -58,19 +70,21 @@ function NewRequest({ open, onClose, onDone }) {
 
 export default function Requests() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [cancelling, setCancelling] = useState(null);
   const load = useCallback(() => get('/requests').then((r) => r.data), []);
   const { data, error, loading, reload } = useAsync(load);
 
   async function cancel(id) {
+    if (!(await confirm({ title: 'Batalkan pengajuan?', message: 'Pengajuan ini tidak akan diproses owner.', tone: 'danger', confirmLabel: 'Ya, batalkan', icon: Ban }))) return;
     setCancelling(id);
     try { await send('patch', `/requests/${id}/cancel`); toast.success('Pengajuan dibatalkan.'); await reload(); }
     catch (e) { toast.error(errorMessage(e)); } finally { setCancelling(null); }
   }
   return (
     <>
-      <PageHeader title="Pengajuan" subtitle="Izin, sakit, dan kasbon" actions={<Button variant="primary" onClick={() => setOpen(true)}><Plus className="h-4 w-4" aria-hidden />Ajukan baru</Button>} />
+      <PageHeader title="Pengajuan" subtitle="Izin, sakit, dan kasbon" actions={<Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>Ajukan baru</Button>} />
       {loading && !data ? <Spinner /> : error ? <ErrorState message={error} onRetry={reload} /> : !data.length ? (
         <EmptyState title="Belum ada pengajuan" text="Ketuk “Ajukan baru” untuk izin, sakit, atau kasbon." />
       ) : (
@@ -88,7 +102,7 @@ export default function Requests() {
                 <p className="mt-2 text-sm">{r.reason}</p>
                 {r.decisionNote && <p className="mt-1 text-sm text-mute">Catatan owner: {r.decisionNote}</p>}
                 {r.deductMonth && <p className="mt-1 text-sm text-mute">Dipotong dari gaji bulan {r.deductMonth}.</p>}
-                {r.status === 'pending' && <Button variant="danger" className="mt-3" loading={cancelling === r.id} onClick={() => cancel(r.id)}>Batalkan</Button>}
+                {r.status === 'pending' && <Button variant="danger" size="sm" icon={Ban} className="mt-3" loading={cancelling === r.id} onClick={() => cancel(r.id)}>Batalkan</Button>}
               </Card>
             </li>
           ))}
