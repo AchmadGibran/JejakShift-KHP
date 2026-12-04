@@ -17,6 +17,8 @@ const Stat = ({ to, label, value, sub, alert, icon: Icon }) => (
 const shiftDay = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 
 /** Pola kehadiran 7 hari terakhir: tepat waktu vs terlambat, dihitung dari data presensi. */
+const CHART_H = 128;
+
 function WeekChart({ rows, headcount }) {
   const today = todayWita();
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6));
@@ -25,19 +27,20 @@ function WeekChart({ rows, headcount }) {
   return (
     <Card className="mt-5">
       <h2 className="text-lg font-bold">Pola kehadiran 7 hari terakhir</h2>
-      <div className="mt-4 flex h-40 items-end gap-2 sm:gap-4" role="img" aria-label="Grafik batang kehadiran 7 hari terakhir">
+      <div className="mt-4 flex items-end gap-2 sm:gap-4" role="img" aria-label="Grafik batang kehadiran 7 hari terakhir">
         {stats.map((s) => (
           <div key={s.d} className="flex flex-1 flex-col items-center gap-1">
             <span className="num text-xs font-semibold">{s.total}</span>
-            <div className="flex w-full max-w-[3rem] flex-1 flex-col justify-end">
-              <div className="w-full bg-warn" style={{ height: `${(s.late / max) * 100}%` }} title={`${s.late} terlambat`} />
-              <div className="w-full bg-ink" style={{ height: `${(s.ok / max) * 100}%` }} title={`${s.ok} tepat waktu`} />
+            {/* tinggi dalam piksel (bukan persen) agar tidak runtuh menjadi 0 pada wadah flex tanpa tinggi pasti */}
+            <div className="flex w-full max-w-[3rem] flex-col justify-end overflow-hidden rounded-t-lg" style={{ height: CHART_H }}>
+              <div className="w-full bg-warn" style={{ height: Math.round((s.late / max) * CHART_H) }} title={`${s.late} terlambat`} />
+              <div className="w-full bg-accent" style={{ height: Math.round((s.ok / max) * CHART_H) }} title={`${s.ok} tepat waktu`} />
             </div>
             <span className="text-[11px] text-mute">{dateLabel(s.d).slice(0, 3)} {s.d.slice(8)}</span>
           </div>
         ))}
       </div>
-      <p className="mt-3 flex gap-4 text-xs text-mute"><span><i className="mr-1 inline-block h-2 w-2 bg-ink" />Tepat waktu</span><span><i className="mr-1 inline-block h-2 w-2 bg-warn" />Terlambat</span><span>Tinggi penuh = {max} karyawan</span></p>
+      <p className="mt-3 flex flex-wrap gap-4 text-xs text-mute"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-accent" />Tepat waktu</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-warn" />Terlambat</span><span>Tinggi penuh = {max} karyawan</span></p>
     </Card>
   );
 }
