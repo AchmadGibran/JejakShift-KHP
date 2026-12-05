@@ -14,7 +14,7 @@ export default function SlipPage() {
   return (
     <>
       <PageHeader title="Slip gaji" actions={<MonthPicker value={month} onChange={setMonth} />} />
-      {loading ? <Spinner /> : error ? <ErrorState message={error} onRetry={reload} /> : <Slip payroll={data} employeeName={user.name} />}
+      {loading ? <Spinner /> : error ? <ErrorState message={error} onRetry={reload} /> : <Slip payroll={data} showDays employeeName={user.name} />}
     </>
   );
 }

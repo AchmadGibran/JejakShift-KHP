@@ -11,8 +11,11 @@ if (!jwtSecret) {
   console.warn('[config] JWT_SECRET kosong — memakai rahasia acak sementara (hanya untuk pengembangan).');
 }
 
+if (isProd && jwtSecret.length < 32) throw new Error('JWT_SECRET produksi minimal 32 karakter.');
+
 module.exports = {
   isProd,
+  docsEnabled: !isProd || process.env.ENABLE_DOCS === 'true', // Swagger disembunyikan di produksi
   port: int(process.env.PORT, 4000),
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret,
@@ -21,7 +24,7 @@ module.exports = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  demoMode: String(process.env.DEMO_MODE || 'true') === 'true',
+  demoMode: String(process.env.DEMO_MODE ?? (isProd ? 'false' : 'true')) === 'true',
   demoPassword: process.env.DEMO_PASSWORD,
   aiMode: process.env.AI_MODE === 'remote' ? 'remote' : 'stub',
   aiServiceUrl: (process.env.AI_SERVICE_URL || '').replace(/\/$/, ''),

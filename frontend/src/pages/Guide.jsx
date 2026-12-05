@@ -13,7 +13,7 @@ function Markdown({ source }) {
     flush();
     if (/^###\s/.test(l)) out.push(<h3 key={i} className="mt-4 text-base font-bold">{inline(l.slice(4))}</h3>);
     else if (/^##\s/.test(l)) out.push(<h2 key={i} className="mt-6 text-xl font-bold">{inline(l.slice(3))}</h2>);
-    else if (/^#\s/.test(l)) out.push(<h2 key={i} className="mt-2 text-2xl font-extrabold">{inline(l.slice(2))}</h2>);
+    else if (/^#\s/.test(l)) out.push(<h2 key={i} className="mt-2 text-2xl font-medium">{inline(l.slice(2))}</h2>);
     else if (l.trim()) out.push(<p key={i} className="my-2 leading-relaxed">{inline(l)}</p>);
   });
   flush();

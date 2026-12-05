@@ -80,9 +80,9 @@ function Employees() {
                 <td className="p-3 font-semibold"><Link to={`/owner/karyawan/${e.id}`} className="hover:text-accent hover:underline">{e.name}</Link></td><td className="p-3 text-mute">{e.username}</td><td className="num p-3 text-right">{rupiah(e.dailyWage)}</td>
                 <td className="p-3"><Badge tone={e.isActive ? 'success' : 'neutral'} dot>{e.isActive ? 'Aktif' : 'Nonaktif'}</Badge></td>
                 <td className="p-3"><div className="flex justify-end gap-2">
-                  <Link to={`/owner/karyawan/${e.id}`} className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent-dark transition hover:bg-accent hover:text-white"><Eye className="h-4 w-4" aria-hidden />Detail</Link>
+                  <Link to={`/owner/karyawan/${e.id}`} className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent-dark transition hover:bg-accent hover:text-on-accent"><Eye className="h-4 w-4" aria-hidden />Detail</Link>
                   <Button variant="edit" size="sm" icon={Pencil} onClick={() => setForm(e)}>Ubah</Button>
-                  <Button variant={e.isActive ? 'danger' : 'primary'} size="sm" icon={e.isActive ? PowerOff : Power} onClick={() => toggle(e)}>{e.isActive ? 'Nonaktifkan' : 'Aktifkan'}</Button>
+                  <Button variant={e.isActive ? 'danger' : 'success'} size="sm" icon={e.isActive ? PowerOff : Power} onClick={() => toggle(e)}>{e.isActive ? 'Nonaktifkan' : 'Aktifkan'}</Button>
                 </div></td>
               </tr>
             ))}</tbody>
@@ -189,7 +189,7 @@ function BulkSchedule({ emps, shifts, onClose, onDone }) {
         </fieldset>
         <fieldset>
           <legend className="mb-1 text-sm font-semibold">Rentang tanggal</legend>
-          <div className="mb-2 flex flex-wrap gap-2">{pre.map(([l, a, b]) => <button type="button" key={l} onClick={() => setF({ ...f, from: a, to: b })} className={cx('min-h-[36px] rounded-full border px-3 text-xs font-semibold transition', f.from === a && f.to === b ? 'border-accent bg-accent text-white' : 'border-line bg-white hover:border-accent')}>{l}</button>)}</div>
+          <div className="mb-2 flex flex-wrap gap-2">{pre.map(([l, a, b]) => <button type="button" key={l} onClick={() => setF({ ...f, from: a, to: b })} className={cx('min-h-[36px] rounded-full border px-3 text-xs font-semibold transition', f.from === a && f.to === b ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink')}>{l}</button>)}</div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Dari" htmlFor="bf" error={err.from}><input id="bf" type="date" min={today} className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
             <Field label="Sampai" htmlFor="bt" error={err.to}><input id="bt" type="date" min={f.from} className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
@@ -197,7 +197,7 @@ function BulkSchedule({ emps, shifts, onClose, onDone }) {
         </fieldset>
         <fieldset>
           <legend className="mb-1 text-sm font-semibold">Hari dalam pekan</legend>
-          <div className="flex flex-wrap gap-2">{WD.map(([v, l]) => <button type="button" key={v} aria-pressed={f.weekdays.includes(v)} onClick={() => toggle('weekdays', v)} className={cx('min-h-[40px] min-w-[3rem] rounded-xl border px-3 text-sm font-semibold transition', f.weekdays.includes(v) ? 'border-ink bg-ink text-white' : 'border-line bg-white')}>{l}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{WD.map(([v, l]) => <button type="button" key={v} aria-pressed={f.weekdays.includes(v)} onClick={() => toggle('weekdays', v)} className={cx('min-h-[40px] min-w-[3rem] rounded-xl border px-3 text-sm font-semibold transition', f.weekdays.includes(v) ? 'border-ink bg-ink text-paper' : 'border-line bg-paper')}>{l}</button>)}</div>
           <button type="button" onClick={() => setF({ ...f, weekdays: f.weekdays.length === 7 ? [] : WD.map(([v]) => v) })} className="mt-1 text-xs font-semibold text-info hover:underline">{f.weekdays.length === 7 ? 'Kosongkan pilihan' : 'Pilih semua hari'}</button>
         </fieldset>
         <Field label="Shift" htmlFor="bs" error={err.shiftId}>
@@ -268,21 +268,21 @@ function Schedule() {
         </div>
       </div>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">{data.shifts.map((s) => (
-        <div key={s.id} className={cx('flex items-center gap-1 rounded-2xl border bg-white p-1 pl-3 shadow-sm', s.isActive ? 'border-line' : 'border-dashed border-line opacity-70')}>
+        <div key={s.id} className={cx('flex items-center gap-1 rounded-2xl border bg-paper p-1 pl-3 shadow-sm', s.isActive ? 'border-line' : 'border-dashed border-line opacity-70')}>
           <span><strong>{s.name[0]}</strong> = {s.name} {s.startTime}–{s.endTime}{!s.isActive && <span className="ml-1 text-xs text-mute">(nonaktif)</span>}</span>
           <Button variant="edit" size="sm" icon={Pencil} onClick={() => setShiftForm(s)} aria-label={`Ubah shift ${s.name}`} title="Ubah" />
-          <Button variant={s.isActive ? 'danger' : 'primary'} size="sm" icon={s.isActive ? PowerOff : Power} onClick={() => setShiftActive(s, !s.isActive)} aria-label={`${s.isActive ? 'Nonaktifkan' : 'Aktifkan'} shift ${s.name}`} title={s.isActive ? 'Nonaktifkan' : 'Aktifkan'} />
+          <Button variant={s.isActive ? 'danger' : 'success'} size="sm" icon={s.isActive ? PowerOff : Power} onClick={() => setShiftActive(s, !s.isActive)} aria-label={`${s.isActive ? 'Nonaktifkan' : 'Aktifkan'} shift ${s.name}`} title={s.isActive ? 'Nonaktifkan' : 'Aktifkan'} />
         </div>))}</div>
       {!data.emps.length ? <EmptyState title="Belum ada karyawan aktif" /> : (
         <Card className="overflow-x-auto !p-0">
           <table className="border-collapse text-xs">
-            <thead><tr><th className="sticky left-0 z-10 min-w-[7rem] bg-white p-2 text-left">Karyawan</th>{days.map((d) => <th key={d} className={cx('min-w-[3.25rem] p-1 text-center font-semibold', weekdayShort(d) === 'Min' && 'bg-brand-soft')}><div>{dayNumber(d)}</div><div className="font-normal text-mute">{weekdayShort(d)}</div></th>)}</tr></thead>
+            <thead><tr><th className="sticky left-0 z-10 min-w-[7rem] bg-paper p-2 text-left">Karyawan</th>{days.map((d) => <th key={d} className={cx('min-w-[3.25rem] p-1 text-center font-semibold', weekdayShort(d) === 'Min' && 'bg-brand-soft')}><div>{dayNumber(d)}</div><div className="font-normal text-mute">{weekdayShort(d)}</div></th>)}</tr></thead>
             <tbody>{data.emps.map((u) => (
               <tr key={u.id} className="border-t border-line/70">
-                <td className="sticky left-0 z-10 bg-white p-2 font-semibold"><Link to={`/owner/karyawan/${u.id}?month=${month}`} className="hover:text-accent hover:underline">{u.name}</Link></td>
+                <td className="sticky left-0 z-10 bg-paper p-2 font-semibold"><Link to={`/owner/karyawan/${u.id}?month=${month}`} className="hover:text-accent hover:underline">{u.name}</Link></td>
                 {days.map((d) => (
                   <td key={d} className={cx('p-0.5', `${u.id}|${d}` in edits && 'bg-warn-soft')}>
-                    <select aria-label={`${u.name} tanggal ${d}`} className="h-9 w-full rounded-lg border border-line bg-white text-center transition hover:border-ink/40" value={value(u.id, d)} onChange={(e) => change(u.id, d, e.target.value)}>
+                    <select aria-label={`${u.name} tanggal ${d}`} className="h-9 w-full rounded-lg border border-line bg-paper text-center transition hover:border-ink/40" value={value(u.id, d)} onChange={(e) => change(u.id, d, e.target.value)}>
                       <option value="">–</option>{(value(u.id, d) && !activeShifts.some((s) => s.id === value(u.id, d)) ? data.shifts : activeShifts).map((s) => <option key={s.id} value={s.id}>{initial(s.id)}</option>)}
                     </select>
                   </td>
@@ -303,9 +303,9 @@ export default function Staff() {
   return (
     <>
       <PageHeader title="Karyawan & Jadwal" subtitle="Data karyawan, rincian bulanan per karyawan, dan pengaturan shift." />
-      <div role="tablist" className="mb-4 inline-flex rounded-2xl border border-line bg-white p-1 shadow-sm">
+      <div role="tablist" className="mb-4 inline-flex rounded-2xl border border-line bg-paper p-1 shadow-sm">
         {[['karyawan', 'Karyawan'], ['jadwal', 'Jadwal shift']].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('min-h-[44px] rounded-xl px-5 text-sm font-semibold transition', tab === k ? 'bg-ink text-white shadow-sm' : 'text-mute hover:text-ink')}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('min-h-[44px] rounded-xl px-5 text-sm font-semibold transition', tab === k ? 'bg-ink text-paper shadow-sm' : 'text-mute hover:text-ink')}>{l}</button>
         ))}
       </div>
       {tab === 'karyawan' ? <Employees /> : <Schedule />}

@@ -63,9 +63,9 @@ export default function History() {
   return (
     <>
       <PageHeader title="Riwayat" actions={<MonthPicker value={month} onChange={setMonth} />} />
-      <div role="tablist" className="mb-4 inline-flex rounded-lg border border-ink bg-white p-1">
+      <div role="tablist" className="mb-4 inline-flex rounded-lg border border-ink bg-paper p-1">
         {[['presensi', 'Presensi'], ['jadwal', 'Jadwal']].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('min-h-[44px] rounded-md px-5 text-sm font-semibold', tab === k && 'bg-ink text-white')}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('min-h-[44px] rounded-md px-5 text-sm font-semibold', tab === k && 'bg-ink text-paper')}>{l}</button>
         ))}
       </div>
       {tab === 'presensi' ? <Presensi month={month} /> : <Jadwal month={month} />}

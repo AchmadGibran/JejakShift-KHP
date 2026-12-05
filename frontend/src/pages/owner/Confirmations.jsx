@@ -42,7 +42,7 @@ function Decision({ target, onClose, onDone }) {
           <Field label="Dipotong dari gaji bulan" htmlFor="dm" hint="Kasbon dipotong sekali penuh pada bulan ini."><MonthPicker value={dm} onChange={setDm} label="Bulan potong" /></Field>
         )}
         <Field label="Catatan (opsional)" htmlFor="nt"><textarea id="nt" rows={2} maxLength={300} className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <Button variant={approve ? 'primary' : 'dangerSolid'} icon={approve ? Check : X} loading={busy} onClick={submit} className="w-full">{approve ? 'Setujui' : 'Tolak'}</Button>
+        <Button variant={approve ? 'success' : 'dangerSolid'} icon={approve ? Check : X} loading={busy} onClick={submit} className="w-full">{approve ? 'Setujui' : 'Tolak'}</Button>
       </div>
     </Modal>
   );
@@ -78,7 +78,7 @@ export default function Confirmations() {
                 {r.deductMonth && <p className="mt-1 text-sm text-mute">Dipotong bulan {r.deductMonth}.</p>}
                 {r.status === 'pending' && (
                   <div className="mt-3 flex gap-2">
-                    <Button variant="primary" icon={Check} onClick={() => setTarget({ req: r, decision: 'approved' })}>Setujui</Button>
+                    <Button variant="success" icon={Check} onClick={() => setTarget({ req: r, decision: 'approved' })}>Setujui</Button>
                     <Button variant="danger" icon={X} onClick={() => setTarget({ req: r, decision: 'rejected' })}>Tolak</Button>
                   </div>
                 )}

@@ -7,14 +7,16 @@ export const cx = (...a) => a.filter(Boolean).join(' ');
 /* Warna tombol mengikuti maksud: hijau = simpan/setuju, biru = ubah/rincian, kuning = perhatian,
    merah = hapus/tolak/nonaktifkan, gelap = aksi netral utama, putih = sekunder. */
 const VARIANT = {
-  primary: 'bg-accent text-white shadow-sm hover:bg-accent-dark',
-  dark: 'bg-ink text-white shadow-sm hover:bg-ink/85',
-  secondary: 'border border-line bg-white text-ink shadow-sm hover:border-ink/30 hover:bg-wash',
-  ghost: 'text-ink hover:bg-brand-soft',
-  edit: 'bg-info-soft text-info hover:bg-info hover:text-white',
-  warn: 'bg-warn-soft text-warn hover:bg-warn hover:text-white',
-  danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
-  dangerSolid: 'bg-danger text-white shadow-sm hover:bg-danger/90',
+  primary: 'bg-ink text-paper hover:bg-ink/80',
+  dark: 'bg-ink text-paper hover:bg-ink/80',
+  success: 'bg-accent text-on-accent hover:bg-accent/90',
+  light: 'bg-white text-black hover:bg-white/85',
+  secondary: 'border border-line bg-paper text-ink hover:border-ink hover:bg-wash',
+  ghost: 'text-ink hover:bg-wash',
+  edit: 'bg-info-soft text-info hover:bg-info hover:text-on-info',
+  warn: 'bg-warn-soft text-warn hover:bg-warn hover:text-on-warn',
+  danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-on-danger',
+  dangerSolid: 'bg-danger text-on-danger hover:bg-danger/90',
 };
 
 export function Button({ variant = 'dark', size, icon: Icon, loading = false, disabled, className, children, type = 'button', ...rest }) {
@@ -35,13 +37,13 @@ export const Spinner = ({ label = 'Memuat…' }) => (
   <div role="status" className="flex items-center justify-center gap-2 py-12 text-mute"><Loader2 className="h-5 w-5 animate-spin" aria-hidden />{label}</div>
 );
 
-export const Card = ({ className, children, ...r }) => <section className={cx('rounded-2xl border border-line/80 bg-white p-4 shadow-card sm:p-5', className)} {...r}>{children}</section>;
+export const Card = ({ className, children, ...r }) => <section className={cx('rounded-2xl border border-line/80 bg-paper p-4 shadow-card sm:p-5', className)} {...r}>{children}</section>;
 
 const TONE = {
   neutral: 'bg-wash text-ink', info: 'bg-info-soft text-info', success: 'bg-accent-soft text-accent-dark', warn: 'bg-warn-soft text-warn',
-  danger: 'bg-danger-soft text-danger', dark: 'bg-ink text-white', brand: 'bg-brand-soft text-brand',
+  danger: 'bg-danger-soft text-danger', dark: 'bg-ink text-paper', brand: 'bg-brand-soft text-brand',
 };
-const DOT = { neutral: 'bg-mute', info: 'bg-info', success: 'bg-accent', warn: 'bg-warn', danger: 'bg-danger', dark: 'bg-white', brand: 'bg-brand' };
+const DOT = { neutral: 'bg-mute', info: 'bg-info', success: 'bg-accent', warn: 'bg-warn', danger: 'bg-danger', dark: 'bg-paper', brand: 'bg-brand' };
 export const Badge = ({ tone = 'neutral', dot, children }) => (
   <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold', TONE[tone])}>
     {dot && <span className={cx('h-1.5 w-1.5 rounded-full', DOT[tone])} aria-hidden />}{children}
@@ -81,7 +83,7 @@ export function Field({ label, error, hint, htmlFor, children }) {
 
 export const PageHeader = ({ title, subtitle, actions, back }) => (
   <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-    <div>{back}<h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>{subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}</div>
+    <div>{back}<h1 className="font-light tracking-tight text-3xl sm:text-4xl">{title}</h1>{subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -108,9 +110,9 @@ export function MonthPicker({ value, onChange, label = 'Bulan' }) {
 export function Modal({ open, onClose, title, children, wide, z = 'z-50' }) {
   return (
     <Dialog open={open} onClose={onClose} className={cx('relative', z)}>
-      <div className="fixed inset-0 animate-fade-in bg-ink/60 backdrop-blur-[2px]" aria-hidden />
+      <div className="fixed inset-0 animate-fade-in bg-black/60 backdrop-blur-[2px]" aria-hidden />
       <div className="fixed inset-0 flex items-end justify-center overflow-y-auto sm:items-center sm:p-4">
-        <DialogPanel className={cx('max-h-[92vh] w-full animate-pop overflow-y-auto rounded-t-3xl bg-white p-5 shadow-pop sm:rounded-3xl', wide ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
+        <DialogPanel className={cx('max-h-[92vh] w-full animate-pop overflow-y-auto rounded-t-3xl bg-paper p-5 shadow-pop sm:rounded-3xl', wide ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <DialogTitle className="font-display text-xl font-bold">{title}</DialogTitle>
             <button onClick={onClose} aria-label="Tutup" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute transition hover:bg-wash hover:text-ink"><X className="h-5 w-5" /></button>
@@ -125,9 +127,9 @@ export function Modal({ open, onClose, title, children, wide, z = 'z-50' }) {
 /* ---------- Konfirmasi tindakan penting ---------- */
 const CONFIRM_TONE = {
   danger: { ring: 'bg-danger-soft text-danger', btn: 'dangerSolid', icon: Trash2 },
-  warn: { ring: 'bg-warn-soft text-warn', btn: 'dark', icon: AlertTriangle },
-  primary: { ring: 'bg-accent-soft text-accent-dark', btn: 'primary', icon: Save },
-  success: { ring: 'bg-accent-soft text-accent-dark', btn: 'primary', icon: CheckCircle2 },
+  warn: { ring: 'bg-warn-soft text-warn', btn: 'primary', icon: AlertTriangle },
+  primary: { ring: 'bg-wash text-ink', btn: 'primary', icon: Save },
+  success: { ring: 'bg-accent-soft text-accent-dark', btn: 'success', icon: CheckCircle2 },
 };
 
 const ConfirmCtx = createContext(() => Promise.resolve(true));
@@ -145,9 +147,9 @@ export function ConfirmProvider({ children }) {
     <ConfirmCtx.Provider value={confirm}>
       {children}
       <Dialog open={!!cfg} onClose={() => close(false)} className="relative z-[70]">
-        <div className="fixed inset-0 animate-fade-in bg-ink/60 backdrop-blur-[2px]" aria-hidden />
+        <div className="fixed inset-0 animate-fade-in bg-black/60 backdrop-blur-[2px]" aria-hidden />
         <div className="fixed inset-0 flex items-end justify-center p-3 sm:items-center">
-          <DialogPanel className="w-full max-w-md animate-pop rounded-3xl bg-white p-6 text-center shadow-pop">
+          <DialogPanel className="w-full max-w-md animate-pop rounded-3xl bg-paper p-6 text-center shadow-pop">
             {cfg && <>
               <div className={cx('mx-auto grid h-14 w-14 place-items-center rounded-full', tone.ring)}><Icon className="h-7 w-7" aria-hidden /></div>
               <DialogTitle className="mt-4 font-display text-xl font-bold">{cfg.title}</DialogTitle>

@@ -1,11 +1,26 @@
 # Catatan perubahan
 
+## v3 — aturan gaji disederhanakan, lokasi wajib, peta radius, keamanan
+- `feat(payroll)!`: izin/sakit disetujui dipotong 1 hari gaji tanpa denda; izin ditolak = alpa (1 hari + denda). Opsi `approved_*_deduct`, `absence_deduction_mode`, `absence_fixed_amount`, `late_calc_mode` dihapus (rumus tetap).
+- `feat(payroll)!`: telat ≥ 60 menit (`late_absent_min`) dicatat alpa. Presensi ditandai "Tidak valid" oleh owner = alpa.
+- `feat(payroll)`: `earnedDays`, `earnedPay`, `accruedNet` (gaji sementara) dan `kasbonItems` (alasan kasbon) di hasil gaji; tampil di slip & Beranda karyawan.
+- `feat(attendance)!`: lokasi wajib (`LOCATION_REQUIRED`); `in_distance_m`/`in_radius` (migrasi 005); tinjauan ditolak bila bulan terkunci.
+- `feat(ui)`: peta radius (Leaflet) di Pengaturan; slip cetak tidak terpotong; penjelasan "Perlu ditinjau".
+- `fix(security)`: JWT HS256 terkunci, rahasia produksi ≥ 32 karakter, Swagger mati di produksi, `Cache-Control: no-store`, limiter login per IP+username, header keamanan frontend (`public/_headers`), `npm audit` di CI.
+
+## Mode gelap, penggaris shift, dan isi halaman lebih padat
+- `feat(ui): mode gelap` — token warna menjadi variabel CSS (terang/gelap); tombol di header dan halaman masuk; pilihan tersimpan dan mengikuti sistem; tanpa kedip; cetak slip tetap terang. Dokumen: `docs/DESAIN.md`.
+- `feat(ui): penggaris shift` — komponen `ShiftRuler` di Beranda karyawan dan panel "Hari ini di kedai" pada Ringkasan owner.
+- `feat(owner): Ringkasan` — panel "Hari ini di kedai" dan "Menunggu keputusan"; `feat(karyawan): Beranda` — kartu "Bulan ini".
+- `feat(ui): sidebar owner` berkelompok, item tidak aktif lebih redup, kartu pengguna di bawah.
+- `fix(a11y): batas kolom isian` minimal 3:1 di kedua mode.
+
 ## Detail karyawan, jadwal massal, batas kasbon, konfirmasi, dan penyegaran UI
 - `feat(owner): halaman Detail karyawan` — tabel bulanan per karyawan (shift, jam masuk/keluar, status, potongan harian/denda/penalti/total); status Hadir/Izin/Sakit/Alpa/Libur dapat diubah owner dengan alasan; tanggal setelah hari ini dan bulan terkunci tidak bisa diubah. Tombol Koreksi di Presensi dan Rincian di Gaji mengarah ke halaman ini. Migrasi `004_day_override_shift_active.sql`.
 - `feat(schedule): atur jadwal massal` — `POST /schedules/apply` (karyawan × rentang × hari dalam pekan × shift/kosongkan); `PATCH /shifts/{id}/active` menonaktifkan shift sekaligus mengosongkan jadwal mendatang. Data contoh kini 2 shift (Pagi, Malam 16:00–01:00).
 - `feat(kasbon)!: batas kasbon = hari hadir × gaji harian − kasbon aktif` — aturan `max_kasbon` dihapus; `GET /requests/kasbon-limit` untuk formulir karyawan.
 - `feat(ui): dialog konfirmasi` untuk semua tindakan penting (simpan, nonaktifkan, setuju/tolak, kunci gaji, jadwal massal, keluar, batalkan pengajuan, presensi keluar).
-- `feat(ui): tema baru` — krem hangat + espresso, ikon dan warna tombol menurut fungsi (hijau simpan/setuju, biru ubah/rincian, merah hapus/tolak/nonaktifkan, kuning perhatian), kartu berbayang, animasi, sidebar gelap, bar navigasi melayang.
+- `feat(ui)!: identitas visual dari logo KHP` — hitam putih murni, wordmark KHP, Jost tipis + Figtree, tanpa gradasi dan bayangan kartu, radius bertingkat, teks minimal 12 px; tombol utama hitam, hijau untuk setuju/valid/aktifkan, biru untuk ubah, merah untuk hapus/tolak/nonaktifkan. Lihat `docs/DESAIN.md`.
 - `feat(payroll)!: alpa diperlakukan sama dengan izin ditolak` — potongan harian + Rp25.000; key `rejectedLeavePenalties` → `absencePenalties`.
 
 ## Gaji harian & penataan struktur kode

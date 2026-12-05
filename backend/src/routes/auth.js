@@ -16,6 +16,8 @@ const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
+  // Per IP + username: satu akun tidak bisa ditebak dari banyak IP, dan satu jaringan kedai tidak terkunci bersama.
+  keyGenerator: (req) => `${req.ip}|${String(req.body?.username || '').toLowerCase().slice(0, 60)}`,
   handler: (_req, res) =>
     res.status(429).json({
       success: false,

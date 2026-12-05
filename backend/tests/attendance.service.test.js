@@ -12,27 +12,30 @@ const owner = { id: 'o1', role: 'owner' };
 const setup = (...s) => { fake.reset(); fake.db.users.u1 = { id: 'u1', role: 'employee', name: 'Raka', is_active: true }; s.forEach(([d, sh]) => fake.db.schedules.push({ user_id: 'u1', work_date: d, shift: sh })); };
 const fail = (p) => p.then(() => null, (e) => e);
 
+const LOC = { lat: 0.1337, lng: 117.4753, accuracy: 10 };
+
 describe('check-in / check-out', () => {
-  test('tanpa jadwal -> NO_SCHEDULE', async () => { setup(); expect((await fail(svc.checkIn(U, {}, '', w('2026-12-02', 8)))).code).toBe('NO_SCHEDULE'); });
+  test('tanpa lokasi -> LOCATION_REQUIRED', async () => { setup(['2026-12-02', pagi]); expect((await fail(svc.checkIn(U, {}, '', w('2026-12-02', 8)))).code).toBe('LOCATION_REQUIRED'); });
+  test('tanpa jadwal -> NO_SCHEDULE', async () => { setup(); expect((await fail(svc.checkIn(U, LOC, '', w('2026-12-02', 8)))).code).toBe('NO_SCHEDULE'); });
   test('61 menit sebelum shift -> OUTSIDE_CHECKIN_WINDOW', async () => {
-    setup(['2026-12-02', pagi]); expect((await fail(svc.checkIn(U, {}, '', w('2026-12-02', 6, 59)))).code).toBe('OUTSIDE_CHECKIN_WINDOW');
+    setup(['2026-12-02', pagi]); expect((await fail(svc.checkIn(U, LOC, '', w('2026-12-02', 6, 59)))).code).toBe('OUTSIDE_CHECKIN_WINDOW');
   });
   test('masuk 08:25:30 -> telat 25 menit, AI stub ok; ganda ditolak', async () => {
     setup(['2026-12-02', pagi]);
     const r = await svc.checkIn(U, { lat: 0.1337, lng: 117.4753, accuracy: 12 }, '', w('2026-12-02', 8, 25, 30));
     expect(r.lateMinutes).toBe(25); expect(r.ai.status).toBe('ok');
-    expect((await fail(svc.checkIn(U, {}, '', w('2026-12-02', 8, 30)))).code).toBe('ALREADY_CHECKED_IN');
+    expect((await fail(svc.checkIn(U, LOC, '', w('2026-12-02', 8, 30)))).code).toBe('ALREADY_CHECKED_IN');
   });
   test('keluar sebelum masuk -> NOT_CHECKED_IN; keluar ganda -> ALREADY_CHECKED_IN', async () => {
     setup(['2026-12-02', pagi]);
-    expect((await fail(svc.checkOut(U, {}, w('2026-12-02', 9)))).code).toBe('NOT_CHECKED_IN');
-    await svc.checkIn(U, {}, '', w('2026-12-02', 8)); await svc.checkOut(U, {}, w('2026-12-02', 16, 5));
-    expect((await fail(svc.checkOut(U, {}, w('2026-12-02', 16, 6)))).code).toBe('ALREADY_CHECKED_IN');
+    expect((await fail(svc.checkOut(U, LOC, w('2026-12-02', 9)))).code).toBe('NOT_CHECKED_IN');
+    await svc.checkIn(U, LOC, '', w('2026-12-02', 8)); await svc.checkOut(U, LOC, w('2026-12-02', 16, 5));
+    expect((await fail(svc.checkOut(U, LOC, w('2026-12-02', 16, 6)))).code).toBe('ALREADY_CHECKED_IN');
   });
   test('today(): tombol masuk -> keluar sesuai status', async () => {
     setup(['2026-12-02', pagi]);
     let t = await svc.today('u1', w('2026-12-02', 7, 30)); expect(t.canCheckIn).toBe(true); expect(t.canCheckOut).toBe(false);
-    await svc.checkIn(U, {}, '', w('2026-12-02', 8, 1));
+    await svc.checkIn(U, LOC, '', w('2026-12-02', 8, 1));
     t = await svc.today('u1', w('2026-12-02', 9)); expect(t.canCheckIn).toBe(false); expect(t.canCheckOut).toBe(true);
   });
 });
@@ -40,15 +43,15 @@ describe('check-in / check-out', () => {
 describe('shift malam melewati tengah malam (perbaikan bug tombol keluar)', () => {
   test('pukul 00:10 hari berikutnya: tombol keluar tetap tersedia & shift tampil', async () => {
     setup(['2026-12-03', malam]);
-    await svc.checkIn(U, {}, '', w('2026-12-03', 15, 50));
+    await svc.checkIn(U, LOC, '', w('2026-12-03', 15, 50));
     const t = await svc.today('u1', w('2026-12-04', 0, 10));
     expect(t.canCheckOut).toBe(true); expect(t.shift.name).toBe('Malam'); expect(t.canCheckIn).toBe(false);
-    const out = await svc.checkOut(U, {}, w('2026-12-04', 0, 10));
+    const out = await svc.checkOut(U, LOC, w('2026-12-04', 0, 10));
     expect(out.work_date).toBe('2026-12-03');
   });
   test('setelah keluar, pukul 00:30 tidak ada tombol aktif', async () => {
     setup(['2026-12-03', malam]);
-    await svc.checkIn(U, {}, '', w('2026-12-03', 16, 0)); await svc.checkOut(U, {}, w('2026-12-04', 0, 5));
+    await svc.checkIn(U, LOC, '', w('2026-12-03', 16, 0)); await svc.checkOut(U, LOC, w('2026-12-04', 0, 5));
     const t = await svc.today('u1', w('2026-12-04', 0, 30));
     expect(t.canCheckOut).toBe(false); expect(t.canCheckIn).toBe(false);
   });
@@ -60,11 +63,12 @@ describe('geofence (dihitung lokal)', () => {
     fake.db.rules = { geofence_enabled: true, geofence_lat: 0.1337, geofence_lng: 117.4753, geofence_radius_m: 150 };
     const r = await svc.checkIn(U, { lat: 0.1437, lng: 117.4753, accuracy: 10 }, '', w('2026-12-02', 8)); // ± 1,1 km
     expect(r.attendance.is_suspicious).toBe(true); expect(r.attendance.ai_reasons).toContain('OUTSIDE_GEOFENCE');
+    expect(r.attendance.in_radius).toBe(false); expect(r.attendance.in_distance_m).toBeGreaterThan(1000);
   });
   test('di dalam radius & geofence mati -> tidak ditandai', async () => {
     setup(['2026-12-02', pagi]);
     const r = await svc.checkIn(U, { lat: 0.1337, lng: 117.4753, accuracy: 10 }, '', w('2026-12-02', 8));
-    expect(r.attendance.is_suspicious).toBe(false);
+    expect(r.attendance.is_suspicious).toBe(false); expect(r.attendance.in_radius).toBeNull();
   });
 });
 

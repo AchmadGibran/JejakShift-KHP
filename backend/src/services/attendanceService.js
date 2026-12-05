@@ -56,6 +56,8 @@ async function today(userId, now = new Date()) {
     serverTime: now.toISOString(), workDate: workDate || null,
     shift: s ? { id: s.id, name: s.name, startTime: hm(s.start_time), endTime: hm(s.end_time) } : null,
     attendance,
+    lateAbsentMin: rules.late_absent_min,
+    lateToleranceMin: rules.late_tolerance_min,
     canCheckIn: !target.error && !attendance,
     canCheckOut: !!attendance && !attendance.check_out_at,
     reason: target.error || null,
@@ -64,7 +66,15 @@ async function today(userId, now = new Date()) {
 
 const coords = (b) => ({ lat: b.lat ?? null, lng: b.lng ?? null, acc: b.accuracy ?? null });
 
+/** Lokasi wajib: tanpa koordinat, jarak ke kedai tidak bisa diperiksa. */
+function requireLocation(body) {
+  if (body.lat == null || body.lng == null) {
+    throw E.unprocessable('LOCATION_REQUIRED', 'Lokasi wajib aktif untuk presensi. Nyalakan GPS/lokasi dan izinkan akses lokasi di browser, lalu coba lagi.');
+  }
+}
+
 async function checkIn(user, body, userAgent, now = new Date()) {
+  requireLocation(body);
   const rules = await getRules();
   const cands = await loadCandidates(user.id, now);
   const target = resolveCheckInTarget(now, cands, rules);
@@ -111,19 +121,24 @@ async function analyzeAndStore(att, shiftStart, rules) {
   const r = out.result;
   // Geofence dihitung lokal (berlaku juga bila AI remote tidak membawa data area kedai / sedang tidak tersedia).
   const reasons = new Set(r?.reasons || []);
-  if (geofence.enabled && att.in_lat != null && haversineKm(geofence.lat, geofence.lng, att.in_lat, att.in_lng) * 1000 > geofence.radiusM) {
-    reasons.add('OUTSIDE_GEOFENCE');
+  let distanceM = null;
+  let inRadius = null;
+  if (geofence.enabled && att.in_lat != null) {
+    distanceM = Math.round(haversineKm(geofence.lat, geofence.lng, att.in_lat, att.in_lng) * 1000);
+    inRadius = distanceM <= geofence.radiusM;
+    if (!inRadius) reasons.add('OUTSIDE_GEOFENCE');
   }
   const suspicious = !!r?.isSuspicious || reasons.size > 0;
   const score = r?.score ?? (reasons.size ? 0.45 : null);
   const { rows: [row] } = await query(
-    `UPDATE attendance SET ai_status=$2, is_suspicious=$3, ai_score=$4, ai_reasons=$5, ai_checked_at=now() WHERE id=$1 RETURNING *`,
-    [att.id, out.status, suspicious, score, JSON.stringify([...reasons])],
+    `UPDATE attendance SET ai_status=$2, is_suspicious=$3, ai_score=$4, ai_reasons=$5, in_distance_m=$6, in_radius=$7, ai_checked_at=now() WHERE id=$1 RETURNING *`,
+    [att.id, out.status, suspicious, score, JSON.stringify([...reasons]), distanceM, inRadius],
   );
   return { ...out, row };
 }
 
 async function checkOut(user, body, now = new Date()) {
+  requireLocation(body);
   const t = T.witaDate(now);
   const { rows } = await query(
     `SELECT * FROM attendance WHERE user_id=$1 AND work_date IN ($2,$3) ORDER BY work_date DESC`,

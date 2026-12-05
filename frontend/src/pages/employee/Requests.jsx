@@ -39,7 +39,7 @@ function NewRequest({ open, onClose, onDone }) {
           <legend className="mb-1 text-sm font-semibold">Jenis pengajuan</legend>
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(REQUEST_TYPE).map(([k, v]) => (
-              <label key={k} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition ${f.type === k ? 'border-accent bg-accent text-white' : 'border-line bg-white hover:border-ink/30'}`}>
+              <label key={k} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition ${f.type === k ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink/30'}`}>
                 <input type="radio" name="type" value={k} checked={f.type === k} onChange={set('type')} className="sr-only" />{v}
               </label>
             ))}

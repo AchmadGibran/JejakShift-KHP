@@ -23,7 +23,7 @@ async function authenticate(req, _res, next) {
     if (!token) throw unauthenticated();
     let p;
     try {
-      p = jwt.verify(token, config.jwtSecret);
+      p = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
     } catch (e) {
       throw unauthenticated(e.name === 'TokenExpiredError' ? 'Sesi berakhir, silakan masuk lagi.' : 'Token tidak valid.');
     }
@@ -40,6 +40,6 @@ const requireRole = (...roles) => (req, _res, next) =>
   roles.includes(req.user?.role) ? next() : next(forbidden());
 
 const signToken = (u) =>
-  jwt.sign({ role: u.role, name: u.name }, config.jwtSecret, { subject: u.id, expiresIn: config.jwtExpiresIn });
+  jwt.sign({ role: u.role, name: u.name }, config.jwtSecret, { subject: u.id, expiresIn: config.jwtExpiresIn, algorithm: 'HS256' });
 
 module.exports = { authenticate, requireRole, signToken, invalidateUser };

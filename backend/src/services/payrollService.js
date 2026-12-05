@@ -18,11 +18,11 @@ async function computeMonth(month, employeeId = null) {
   const uid = users.map((u) => u.id);
   const [sch, att, req, kas, ovr] = await Promise.all([
     query('SELECT user_id, work_date FROM schedules WHERE user_id = ANY($1) AND work_date BETWEEN $2 AND $3', [uid, first, last]),
-    query('SELECT user_id, work_date, late_minutes FROM attendance WHERE user_id = ANY($1) AND work_date BETWEEN $2 AND $3', [uid, first, last]),
+    query('SELECT user_id, work_date, late_minutes, owner_review FROM attendance WHERE user_id = ANY($1) AND work_date BETWEEN $2 AND $3', [uid, first, last]),
     query(`SELECT user_id, type, status, start_date, end_date FROM requests
             WHERE user_id = ANY($1) AND type IN ('izin','sakit') AND status IN ('approved','rejected','pending')
               AND start_date <= $3 AND end_date >= $2`, [uid, first, last]),
-    query(`SELECT user_id, amount FROM requests WHERE user_id = ANY($1) AND type='kasbon' AND status='approved' AND deduct_month=$2`, [uid, month]),
+    query(`SELECT user_id, amount, reason, COALESCE(decided_at, created_at) AS at FROM requests WHERE user_id = ANY($1) AND type='kasbon' AND status='approved' AND deduct_month=$2 ORDER BY at`, [uid, month]),
     query('SELECT user_id, work_date, status FROM day_overrides WHERE user_id = ANY($1) AND work_date BETWEEN $2 AND $3', [uid, first, last]),
   ]);
   const by = (rows, id) => rows.filter((r) => r.user_id === id);
@@ -31,10 +31,10 @@ async function computeMonth(month, employeeId = null) {
     ...calculatePayroll({
       month, today, dailyWage: u.daily_wage,
       scheduledDates: by(sch.rows, u.id).map((r) => r.work_date),
-      attendance: by(att.rows, u.id).map((r) => ({ workDate: r.work_date, lateMinutes: r.late_minutes })),
+      attendance: by(att.rows, u.id).map((r) => ({ workDate: r.work_date, lateMinutes: r.late_minutes, invalid: r.owner_review === 'invalid' })),
       requests: by(req.rows, u.id).map((r) => ({ type: r.type, status: r.status, startDate: r.start_date, endDate: r.end_date })),
       overrides: by(ovr.rows, u.id).map((r) => ({ date: r.work_date, status: r.status })),
-      kasbon: by(kas.rows, u.id).map((r) => ({ amount: r.amount })),
+      kasbon: by(kas.rows, u.id).map((r) => ({ amount: r.amount, reason: r.reason, date: new Date(r.at).toISOString().slice(0, 10) })),
     }, rules),
   }));
 }

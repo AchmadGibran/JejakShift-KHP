@@ -2,8 +2,13 @@
 
 /**
  * Mesin potongan gaji. Fungsi murni: tanpa akses DB maupun jam sistem.
- * Aturan bisnis: docs/ASUMSI.md. Alpa dan izin ditolak diperlakukan sama: potongan harian + tambahan `rejected_leave_penalty`. Gaji bulan = gaji harian x jumlah hari terjadwal pada bulan itu,
- * sehingga seluruh angka berupa bilangan bulat (tanpa pecahan).
+ * Aturan bisnis (docs/ASUMSI.md):
+ * - Telat <= toleransi: 0. Telat > toleransi: ceil((telat - toleransi) / kelipatan) x denda.
+ * - Telat >= `late_absent_min` (termasuk toleransi) = ALPA.
+ * - Alpa = potong 1 hari gaji + `rejected_leave_penalty`. Izin ditolak, presensi ditandai tidak valid = alpa.
+ * - Izin/sakit DISETUJUI = potong 1 hari gaji, tanpa denda (tidak masuk = tidak digaji).
+ * Gaji bulan = gaji harian x jumlah hari terjadwal, sehingga seluruh angka bilangan bulat.
+ * `earnedPay`/`accruedNet` = gaji sementara yang sudah menjadi hak (hanya hari hadir/terlambat sejauh ini).
  */
 const DEFAULTS = require('../lib/defaultRules');
 
@@ -12,9 +17,7 @@ const covers = (request, date) => request.startDate <= date && date <= request.e
 /** Denda keterlambatan untuk `lateMinutes` (bilangan bulat, dibulatkan ke bawah dari detik). */
 function lateFine(lateMinutes, rules = DEFAULTS) {
   if (lateMinutes <= rules.late_tolerance_min) return 0;
-  const base =
-    rules.late_calc_mode === 'from_zero' ? lateMinutes : lateMinutes - rules.late_tolerance_min;
-  return Math.ceil(base / rules.late_step_min) * rules.late_step_fine;
+  return Math.ceil((lateMinutes - rules.late_tolerance_min) / rules.late_step_min) * rules.late_step_fine;
 }
 
 function emptyResult(month, dailyWage) {
@@ -44,6 +47,10 @@ function emptyResult(month, dailyWage) {
       totalDeductions: 0,
     },
     netSalary: null,
+    earnedDays: 0,
+    earnedPay: 0,
+    accruedNet: null,
+    kasbonItems: [],
     shortfall: 0,
     warning: null,
   };
@@ -74,8 +81,8 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
 
   if (!scheduled.length && !attendance.size && !kasbonTotal) return emptyResult(month, dailyWage);
 
-  const absenceRate =
-    rules.absence_deduction_mode === 'fixed' ? rules.absence_fixed_amount : dailyWage;
+  const absenceRate = dailyWage;
+  const kasbonItems = (input.kasbon || []).map((k) => ({ amount: k.amount, reason: k.reason || '', date: k.date || null }));
   const summary = { ...emptyResult(month, dailyWage).summary, scheduledDays: scheduled.length };
   const totals = { lateFines: 0, absenceDeductions: 0, absencePenalties: 0, kasbon: kasbonTotal };
 
@@ -95,17 +102,26 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
         totals.absencePenalties += day.penalty;
       } else {
         summary[forced === 'sakit' ? 'sick' : 'leave'] += 1;
-        if (forced === 'sakit' ? rules.approved_sick_deduct : rules.approved_leave_deduct) {
-          day.deduction = absenceRate;
-          totals.absenceDeductions += absenceRate;
-        }
+        day.deduction = absenceRate; // izin/sakit: tidak masuk = tidak digaji, tanpa denda
+        totals.absenceDeductions += absenceRate;
       }
       return day;
     }
 
     if (present) {
       day.lateMinutes = present.lateMinutes;
-      if (present.lateMinutes > rules.late_tolerance_min) {
+      const markAbsent = (note) => {
+        day.status = 'alpa';
+        day.note = note;
+        summary.absent += 1;
+        day.deduction = absenceRate;
+        day.penalty = rules.rejected_leave_penalty;
+        totals.absenceDeductions += absenceRate;
+        totals.absencePenalties += day.penalty;
+      };
+      if (present.invalid) markAbsent('Presensi ditandai tidak valid oleh owner');
+      else if (present.lateMinutes >= rules.late_absent_min) markAbsent(`Terlambat ${present.lateMinutes} menit (batas ${rules.late_absent_min} menit) dicatat alpa`);
+      else if (present.lateMinutes > rules.late_tolerance_min) {
         day.status = 'terlambat';
         summary.late += 1;
         day.fine = lateFine(present.lateMinutes, rules);
@@ -125,10 +141,8 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
       const isSick = approved.type === 'sakit';
       day.status = isSick ? 'sakit' : 'izin';
       summary[isSick ? 'sick' : 'leave'] += 1;
-      if (isSick ? rules.approved_sick_deduct : rules.approved_leave_deduct) {
-        day.deduction = absenceRate;
-        totals.absenceDeductions += absenceRate;
-      }
+      day.deduction = absenceRate; // disetujui tetap dipotong 1 hari gaji, tanpa denda
+      totals.absenceDeductions += absenceRate;
     } else if (byStatus('rejected') && date < today) {
       day.status = 'izin_ditolak';
       summary.rejectedLeave += 1;
@@ -157,6 +171,9 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
   const totalDeductions =
     totals.lateFines + totals.absenceDeductions + totals.absencePenalties + totals.kasbon;
   const exceeds = totalDeductions > grossPay;
+  const earnedDays = summary.present + summary.late;
+  const earnedPay = dailyWage * earnedDays;
+  const accrued = earnedPay - totals.lateFines - totals.absencePenalties - totals.kasbon;
 
   return {
     month,
@@ -168,6 +185,10 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
     summary,
     totals: { ...totals, totalDeductions },
     netSalary: exceeds ? 0 : grossPay - totalDeductions,
+    earnedDays,
+    earnedPay,
+    accruedNet: Math.max(0, accrued),
+    kasbonItems,
     shortfall: exceeds ? totalDeductions - grossPay : 0,
     warning: exceeds ? 'Potongan melebihi gaji.' : null,
   };

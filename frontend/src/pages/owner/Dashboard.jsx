@@ -22,7 +22,7 @@ export default function Dashboard() {
       <PageHeader title="Dasbor" subtitle="Analitik kehadiran interaktif (Streamlit, dibuat tim Data Science)."
         actions={URL_DASH ? <a href={URL_DASH} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-ink px-4 text-sm font-semibold hover:bg-wash"><ExternalLink className="h-4 w-4" aria-hidden />Buka di tab baru</a> : null} />
       {URL_DASH ? (
-        <iframe title="Dasbor kehadiran" src={URL_DASH} className="h-[75vh] w-full rounded-xl border border-line bg-white" loading="lazy" />
+        <iframe title="Dasbor kehadiran" src={URL_DASH} className="h-[75vh] w-full rounded-xl border border-line bg-paper" loading="lazy" />
       ) : (
         <Alert tone="warn">Alamat dasbor belum diatur. Isi <code>VITE_DASHBOARD_URL</code> dengan URL Streamlit tim Data Science, lalu build ulang.</Alert>
       )}

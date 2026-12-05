@@ -12,7 +12,8 @@ Aplikasi ini adalah prototype untuk demonstrasi. Seluruh data yang tampil adalah
 ### Presensi masuk dan keluar
 1. Buka menu **Beranda**. Jam WITA dan shift hari ini tampil di bagian atas.
 2. Tekan tombol besar **Presensi Masuk**. Tombol aktif mulai 60 menit sebelum shift dimulai sampai shift selesai.
-3. Izinkan akses lokasi jika diminta. Jika ditolak, presensi tetap tercatat dengan catatan "tanpa lokasi".
+3. **Lokasi (GPS) wajib aktif.** Izinkan akses lokasi saat diminta. Tanpa lokasi, presensi tidak bisa dicatat karena jarak ke kedai tidak dapat diperiksa.
+4. Terlambat 60 menit atau lebih (sudah termasuk toleransi 20 menit) dicatat **alpa**, walau presensi tetap tersimpan.
 4. Setelah selesai bekerja, tekan **Presensi Keluar** di halaman yang sama.
 5. Presensi ganda ditolak. Jika tidak ada jadwal atau di luar jam presensi, aplikasi menampilkan pesan penjelasan.
 
@@ -28,12 +29,13 @@ Aplikasi ini adalah prototype untuk demonstrasi. Seluruh data yang tampil adalah
 4. Untuk kasbon, isi nominal. Batas kasbon = jumlah hari yang sudah kamu hadiri bulan ini × gaji harianmu, dikurangi kasbon yang masih aktif (contoh: hadir 5 hari × Rp100.000 = batas Rp500.000). Batas yang berlaku tampil di formulir. Kasbon yang disetujui dipotong sekali penuh dari gaji.
 5. Isi alasan, lalu tekan **Kirim pengajuan**.
 6. Pantau status di menu Pengajuan: **Menunggu**, **Disetujui**, atau **Ditolak** beserta catatan owner. Pengajuan yang masih menunggu dapat **Dibatalkan**.
-7. Izin yang ditolak dihitung sebagai tidak hadir: potongan harian ditambah Rp25.000.
+7. Izin atau sakit yang **disetujui** tetap dipotong 1 hari gaji (tidak masuk = tidak digaji), tanpa denda. Izin yang **ditolak** dihitung alpa: potong 1 hari gaji ditambah denda Rp25.000.
+8. Kasbon yang disetujui tampil di slip lengkap dengan alasan pengajuan sebagai bukti.
 
 ### Riwayat dan slip gaji
 1. Menu **Riwayat** punya dua tab: **Presensi** (riwayat per bulan) dan **Jadwal** (shift bulananmu).
 1. Jika muncul tanda **Belum presensi keluar**, hubungi owner untuk dikoreksi.
-2. Menu **Slip** menampilkan rekap kehadiran, denda, potongan, kasbon, dan gaji bersih per bulan.
+2. Menu **Slip** menampilkan rekap kehadiran, denda, potongan, kasbon beserta alasannya, **gaji sementara yang sudah menjadi hakmu** (hari hadir sejauh ini), dan proyeksi gaji bersih akhir bulan.
 3. Tekan **Cetak / Simpan PDF** untuk menyimpan slip.
 4. Bulan tanpa data menampilkan pesan "Belum ada data untuk bulan ini".
 
@@ -68,6 +70,7 @@ Di tab **Jadwal shift**, tombol **Atur jadwal massal** mengisi banyak hari dan k
 1. Menu **Presensi** menampilkan seluruh presensi per bulan.
 2. Lencana **Perlu ditinjau** berarti pola presensi tidak wajar (akurasi lokasi, perpindahan lokasi terlalu cepat, atau waktu jauh dari jadwal).
 3. Penandaan bersifat **heuristik**, bukan deteksi fake GPS yang pasti. Tandai **Valid** atau **Tidak valid** sesuai penilaian owner.
+4. **Valid** = presensi diakui, hari dihitung hadir/terlambat seperti biasa. **Tidak valid** = presensi tidak diakui, hari itu dihitung **alpa** (potong 1 hari gaji + denda alpa) dan gaji langsung dihitung ulang. Keputusan bisa diubah selama gaji bulan itu belum dikunci.
 4. Status **Belum dianalisis** berarti layanan analisis sedang tidak tersedia. Presensi tetap tersimpan dan dapat dianalisis ulang.
 
 ### Detail karyawan dan koreksi status harian
@@ -76,7 +79,7 @@ Di **Karyawan & Jadwal**, tekan **Detail** pada karyawan (atau **Koreksi** di ha
 2. Untuk **Hadir**, isi jam masuk (dan jam keluar bila ada). **Terlambat** muncul otomatis bila jam masuk melewati toleransi.
 3. Alasan wajib diisi, lalu aplikasi meminta konfirmasi sebelum menyimpan. Perubahan tercatat di log.
 4. Tanggal setelah hari ini **terkunci** sampai harinya tiba. Bulan yang gajinya sudah dikunci juga tidak bisa diubah (buka kunci dulu di menu Gaji).
-5. **Alpa** dipotong gaji harian + penalti, sama seperti izin ditolak. **Libur** menghapus jadwal hari itu (tidak dibayar).
+5. **Alpa** dipotong 1 hari gaji + denda alpa. **Izin/Sakit** dipotong 1 hari gaji tanpa denda. **Libur** menghapus jadwal hari itu (tidak dibayar).
 
 ### Gaji dan slip
 1. Menu **Gaji** menampilkan ringkasan per karyawan untuk bulan yang dipilih.
@@ -85,7 +88,7 @@ Di **Karyawan & Jadwal**, tekan **Detail** pada karyawan (atau **Koreksi** di ha
 4. Jika potongan melebihi gaji pokok, aplikasi memberi peringatan dan gaji bersih ditampilkan Rp0.
 
 ### Pengaturan aturan
-Menu **Pengaturan Aturan** mengubah toleransi, kelipatan, denda, penalti alpa dan izin ditolak, dan cara hitung. Batas kasbon dihitung otomatis dari hari hadir, tidak perlu diatur. Nilai berlabel "Asumsi tim" perlu dikonfirmasi owner. Di bagian bawah ada titik dan radius area kedai (geofence): buka menu ini saat berada di kedai, tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai "Di luar area kedai" untuk ditinjau, tidak ditolak.
+Menu **Pengaturan Aturan** mengubah toleransi, kelipatan, denda keterlambatan, batas telat menjadi alpa (60 menit), dan denda alpa. Rumusnya tetap: denda telat = ceil((telat − toleransi) ÷ kelipatan) × denda. Batas kasbon dihitung otomatis dari hari hadir, tidak perlu diatur. Nilai berlabel "Asumsi tim" perlu dikonfirmasi owner. Di bagian bawah ada peta area kedai (geofence): geser penanda atau klik peta untuk menentukan titik, atur radius dengan penggeser (lingkaran ikut berubah), atau tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai "Di luar area kedai" untuk ditinjau, tidak ditolak.
 Kotak **Coba hitung denda** membantu memeriksa hasil sebelum disimpan.
 
 ### Dasbor

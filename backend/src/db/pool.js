@@ -10,6 +10,7 @@ const getPool = () => {
   if (!pool) {
     if (!config.databaseUrl) throw new Error('DATABASE_URL belum diatur.');
     pool = new Pool({ connectionString: config.databaseUrl, max: 10, idleTimeoutMillis: 30000 });
+    pool.on('error', (e) => console.error('[db] koneksi idle error:', e.message)); // cegah proses mati bila Neon memutus koneksi idle
   }
   return pool;
 };

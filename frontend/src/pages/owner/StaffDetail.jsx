@@ -20,7 +20,7 @@ const HINT = {
   alpa: ['warn', 'Dipotong gaji harian + penalti, sama seperti izin ditolak. Presensi hari itu, jika ada, dihapus.'],
   libur: ['warn', 'Jadwal hari itu dihapus sehingga tidak dihitung sebagai hari kerja dan tidak dibayar. Presensi hari itu, jika ada, dihapus.'],
 };
-const CHIP = { hadir: 'border-accent bg-accent text-white', izin: 'border-info bg-info text-white', sakit: 'border-info bg-info text-white', alpa: 'border-danger bg-danger text-white', libur: 'border-ink bg-ink text-white' };
+const CHIP = { hadir: 'border-accent bg-accent text-on-accent', izin: 'border-info bg-info text-on-info', sakit: 'border-info bg-info text-on-info', alpa: 'border-danger bg-danger text-on-danger', libur: 'border-ink bg-ink text-paper' };
 
 function EditDay({ detail, shifts, date, status: initial, onClose, onDone }) {
   const toast = useToast();
@@ -60,7 +60,7 @@ function EditDay({ detail, shifts, date, status: initial, onClose, onDone }) {
         <fieldset>
           <legend className="mb-1 text-sm font-semibold">Status baru</legend>
           <div className="flex flex-wrap gap-2">{OPTIONS.map(([k, l]) => (
-            <label key={k} className={cx('flex min-h-[44px] cursor-pointer items-center rounded-xl border px-4 text-sm font-semibold transition', f.status === k ? CHIP[k] : 'border-line bg-white hover:border-ink/30')}>
+            <label key={k} className={cx('flex min-h-[44px] cursor-pointer items-center rounded-xl border px-4 text-sm font-semibold transition', f.status === k ? CHIP[k] : 'border-line bg-paper hover:border-ink/30')}>
               <input type="radio" name="st" className="sr-only" checked={f.status === k} onChange={() => setF({ ...f, status: k })} />{l}
             </label>))}</div>
         </fieldset>
@@ -122,7 +122,7 @@ export default function StaffDetail() {
   const hasFuture = rows.some((r) => r.future);
   const stat = [
     ['Gaji harian', rupiah(data.employee.dailyWage)], ['Hari terjadwal', s?.scheduledDays ?? 0], ['Hadir', (s?.present ?? 0) + (s?.late ?? 0)], ['Terlambat', s?.late ?? 0],
-    ['Izin / Sakit', (s?.leave ?? 0) + (s?.sick ?? 0)], ['Alpa / Izin ditolak', (s?.absent ?? 0) + (s?.rejectedLeave ?? 0)], ['Total potongan', rupiah(t?.totalDeductions ?? 0)], ['Gaji bersih', pay?.netSalary == null ? '—' : rupiah(pay.netSalary)],
+    ['Izin / Sakit', (s?.leave ?? 0) + (s?.sick ?? 0)], ['Alpa / Izin ditolak', (s?.absent ?? 0) + (s?.rejectedLeave ?? 0)], ['Total potongan', rupiah(t?.totalDeductions ?? 0)], [month >= currentMonth() ? 'Proyeksi gaji bersih' : 'Gaji bersih', pay?.netSalary == null ? '—' : rupiah(pay.netSalary)],
   ];
   return (
     <>
@@ -131,8 +131,8 @@ export default function StaffDetail() {
       {data.locked && <div className="mb-3"><Alert tone="warn"><span className="flex items-center gap-2"><Lock className="h-4 w-4" aria-hidden />Gaji bulan ini sudah dikunci. Buka kunci di menu Gaji untuk mengubah status hari.</span></Alert></div>}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stat.map(([l, v], i) => (
-          <div key={l} className={cx('rounded-2xl border border-line/80 bg-white p-3 shadow-card', i === 7 && '!border-accent !bg-accent-soft')}>
-            <p className="text-xs font-semibold text-mute">{l}</p><p className="num mt-0.5 text-lg font-extrabold sm:text-xl">{v}</p>
+          <div key={l} className={cx('rounded-2xl border border-line/80 bg-paper p-3 shadow-card', i === 7 && '!border-ink')}>
+            <p className="text-xs font-semibold text-mute">{l}</p><p className="num mt-0.5 text-lg font-medium sm:text-xl">{v}</p>
           </div>))}
       </div>
       <Card className="overflow-x-auto !p-0">
@@ -156,7 +156,7 @@ export default function StaffDetail() {
                   {r.future ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold"><Lock className="h-3.5 w-3.5" aria-hidden />{r.sch ? 'Terkunci · terjadwal' : 'Terkunci'}</span> : (
                     <div className="flex flex-wrap items-center gap-1.5">
                       <select aria-label={`Status ${dateLabel(r.date)}`} disabled={off} value={sel} onChange={(e) => e.target.value !== sel && setEdit({ date: r.date, status: e.target.value })}
-                        className={cx('h-9 rounded-xl border bg-white px-2 text-sm font-semibold transition disabled:opacity-60', { success: 'border-accent/50 text-accent-dark', warn: 'border-warn/50 text-warn', info: 'border-info/50 text-info', danger: 'border-danger/50 text-danger', neutral: 'border-line' }[tone])}>
+                        className={cx('h-9 rounded-xl border bg-paper px-2 text-sm font-semibold transition disabled:opacity-60', { success: 'border-accent/50 text-accent-dark', warn: 'border-warn/50 text-warn', info: 'border-info/50 text-info', danger: 'border-danger/50 text-danger', neutral: 'border-line' }[tone])}>
                         {!sel && <option value="" disabled>{label}</option>}
                         {OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                       </select>
@@ -175,7 +175,7 @@ export default function StaffDetail() {
           <tfoot className="border-t-2 border-line bg-wash/60 font-semibold">
             <tr><td colSpan={5} className="p-3">Jumlah bulan ini</td><td className="num p-3 text-right">{rupiah(t?.absenceDeductions ?? 0)}</td><td className="num p-3 text-right">{rupiah(t?.lateFines ?? 0)}</td><td className="num p-3 text-right">{rupiah(t?.absencePenalties ?? 0)}</td><td className="num p-3 text-right">{rupiah((t?.absenceDeductions ?? 0) + (t?.lateFines ?? 0) + (t?.absencePenalties ?? 0))}</td><td /></tr>
             <tr><td colSpan={8} className="p-3">Kasbon dipotong bulan ini</td><td className="num p-3 text-right">{rupiah(t?.kasbon ?? 0)}</td><td /></tr>
-            <tr className="text-base"><td colSpan={8} className="p-3">Gaji bersih</td><td className="num p-3 text-right text-accent-dark">{pay?.netSalary == null ? '—' : rupiah(pay.netSalary)}</td><td /></tr>
+            <tr className="text-base"><td colSpan={8} className="p-3">{month >= currentMonth() ? 'Proyeksi gaji bersih' : 'Gaji bersih'}</td><td className="num p-3 text-right text-accent-dark">{pay?.netSalary == null ? '—' : rupiah(pay.netSalary)}</td><td /></tr>
           </tfoot>
         </table>
       </Card>

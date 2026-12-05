@@ -50,10 +50,11 @@ export default function Payroll() {
         <>
           {locked && <Alert tone="success">Gaji bulan ini <strong>dikunci</strong> — angka tidak berubah walau aturan atau jadwal diubah. Pengajuan kasbon baru tidak bisa dipotongkan ke bulan ini.</Alert>}
           {!locked && future && <Alert tone="info">Bulan yang belum berjalan belum bisa dikunci.</Alert>}
+          {month >= currentMonth() && !locked && <Alert tone="info">Bulan berjalan: gaji bersih adalah <strong>proyeksi</strong> (gaji harian × semua hari terjadwal − potongan yang sudah terjadi, dengan asumsi sisa hari dihadiri penuh). Final setelah bulan berakhir dan dikunci.</Alert>}
           {data.every((p) => !p.hasData) && <Alert tone="info">Belum ada data untuk bulan ini.</Alert>}
           <Card className="mt-3 overflow-x-auto !p-0">
             <table className="w-full min-w-[58rem] text-left text-sm">
-              <thead><tr className="border-b border-line bg-wash/60 text-mute"><th className="th">Karyawan</th><th className="p-3 text-right">Hadir</th><th className="p-3 text-right">Telat</th><th className="p-3 text-right">Izin/Sakit</th><th className="p-3 text-right">Alpa</th><th className="p-3 text-right">Denda</th><th className="p-3 text-right">Kasbon</th><th className="th text-right">Gaji bersih</th><th className="th text-right">Aksi</th></tr></thead>
+              <thead><tr className="border-b border-line bg-wash/60 text-mute"><th className="th">Karyawan</th><th className="p-3 text-right">Hadir</th><th className="p-3 text-right">Telat</th><th className="p-3 text-right">Izin/Sakit</th><th className="p-3 text-right">Alpa</th><th className="p-3 text-right">Denda</th><th className="p-3 text-right">Kasbon</th><th className="th text-right">{month >= currentMonth() ? 'Proyeksi gaji bersih' : 'Gaji bersih'}</th><th className="th text-right">Aksi</th></tr></thead>
               <tbody>{data.map((p) => (
                 <tr key={p.employee.id} tabIndex={0} role="button" onClick={() => setSel(p.employee)} onKeyDown={(e) => e.key === 'Enter' && setSel(p.employee)} className="row-hover cursor-pointer border-b border-line/70 last:border-0">
                   <td className="p-3 font-semibold">{p.employee.name}{p.warning && <span className="ml-2"><Badge tone="warn">Potongan melebihi gaji</Badge></span>}</td>
@@ -63,7 +64,7 @@ export default function Payroll() {
                     <td className="num p-3 text-right">{rupiah(p.totals.lateFines + p.totals.absenceDeductions + p.totals.absencePenalties)}</td>
                     <td className="num p-3 text-right">{rupiah(p.totals.kasbon)}</td><td className="num p-3 text-right font-bold">{rupiah(p.netSalary)}</td>
                   </> : <td colSpan={7} className="p-3 text-mute">Belum ada data untuk bulan ini.</td>}
-                  <td className="p-3" onClick={(e) => e.stopPropagation()}><div className="flex justify-end gap-2"><Button variant="secondary" size="sm" icon={Receipt} onClick={() => setSel(p.employee)}>Slip</Button><Link to={`/owner/karyawan/${p.employee.id}?month=${month}`} className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent-dark transition hover:bg-accent hover:text-white"><Eye className="h-4 w-4" aria-hidden />Rincian</Link></div></td>
+                  <td className="p-3" onClick={(e) => e.stopPropagation()}><div className="flex justify-end gap-2"><Button variant="secondary" size="sm" icon={Receipt} onClick={() => setSel(p.employee)}>Slip</Button><Link to={`/owner/karyawan/${p.employee.id}?month=${month}`} className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent-dark transition hover:bg-accent hover:text-on-accent"><Eye className="h-4 w-4" aria-hidden />Rincian</Link></div></td>
                 </tr>
               ))}</tbody>
             </table>

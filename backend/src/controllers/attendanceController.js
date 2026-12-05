@@ -6,6 +6,7 @@ const { logAudit } = require('../lib/audit');
 const errors = require('../lib/errors');
 const time = require('../lib/time');
 const attendanceService = require('../services/attendanceService');
+const { isMonthLocked } = require('../services/payrollService');
 
 const toDto = (row) =>
   row && {
@@ -20,6 +21,8 @@ const toDto = (row) =>
     inLat: row.in_lat,
     inLng: row.in_lng,
     inAccuracyM: row.in_accuracy_m,
+    inDistanceM: row.in_distance_m ?? null,
+    inRadius: row.in_radius ?? null,
     hasLocation: row.in_lat != null,
     aiStatus: row.ai_status,
     isSuspicious: row.is_suspicious,
@@ -70,6 +73,11 @@ const manual = handler(async (req, res) => {
 });
 
 const review = handler(async (req, res) => {
+  const { rows: [cur] } = await query('SELECT work_date FROM attendance WHERE id = $1', [req.params.id]);
+  if (!cur) throw errors.notFound('Data presensi tidak ditemukan.');
+  if (await isMonthLocked(String(cur.work_date).slice(0, 7))) {
+    throw errors.conflict('MONTH_LOCKED', 'Gaji bulan ini sudah dikunci. Buka kunci dulu untuk mengubah hasil tinjauan.');
+  }
   const { rows } = await query(
     'UPDATE attendance SET owner_review = $2, review_note = $3 WHERE id = $1 RETURNING *',
     [req.params.id, req.body.review, req.body.note || null],

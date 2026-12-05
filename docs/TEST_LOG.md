@@ -21,7 +21,7 @@
 | Login (manual) | Login owner di lokal, Ringkasan tampil | Berhasil | Dilaporkan tim (tangkapan layar); bukan dijalankan pembuat kode | Lulus (laporan tim) | — |
 | Pengajuan | Alasan kosong, nominal negatif, tanggal salah, jenis tak dikenal, bulan salah, pesan chatbot > 500 karakter, aturan bernilai negatif | 400 `VALIDATION_ERROR` pesan Indonesia | sesuai | Lulus (Jest + Supertest asli, laporan tim) | — |
 | Pengajuan | Setuju/tolak, kasbon ke bulan terkunci | Status sesuai; `MONTH_LOCKED` | — | **Belum dijalankan** (perlu PostgreSQL) | — |
-| Potongan | Tabel denda (20/21/30/31/40/41/60 mnt) dua mode | 0/5k/5k/10k/10k/15k/20k; from_zero sesuai | sesuai | Lulus (shim) | — |
+| Potongan | Tabel denda (20/21/30/31/40/41/60 mnt) | 0/5k/5k/10k/10k/15k/20k (rumus tetap) | sesuai | Lulus (shim) | — |
 | Gaji | Kasus emas: telat 25 + 45, izin ditolak, kasbon 200rb, gaji 3jt/25 hari | Potongan 365.000; bersih 2.635.000 | sesuai (mesin) dan sesuai pada data seed (Raka, bulan lalu) | Lulus (shim) | Pembulatan 2 desimal ditambah untuk galat floating-point |
 | Gaji | Gaji harian × hari terjadwal (Rp100.000 × 27 hari), 1 alpa | Gaji 2.700.000; potongan 125.000 (100.000 + Rp25.000); bersih 2.575.000; semua bilangan bulat | sesuai | Lulus (shim) | Mengganti model gaji pokok ÷ hari (yang menghasilkan pecahan) |
 | Struktur rute | Memuat 12 router dengan express tiruan | Semua handler terdefinisi; 38 rute sinkron dengan OpenAPI | sesuai | Lulus (skrip, express tiruan) | `api.test.js` perlu dijalankan ulang oleh tim setelah refactor controller |
@@ -43,3 +43,16 @@
 | Penerimaan | Demonstrasi ke owner dan 1–2 karyawan | — | — | **Belum dilakukan** | — |
 | Gaji | Alpa diperlakukan sama dengan izin ditolak (harian + Rp25.000); penalti mengikuti aturan | Total potongan alpa = izin ditolak = 145.000 (gaji harian 120.000) | sesuai | Lulus (shim sederhana, hanya mesin) | Aturan diubah dari alpa = harian saja; uji ulang jalankan `npm test` |
 | Gaji | Override owner: alpa mengalahkan presensi (145.000), izin/sakit tanpa potongan, override mengalahkan izin ditolak | sesuai tabel | sesuai (mesin) | Lulus (shim sederhana, hanya mesin) | Backend/UI baru (Detail karyawan, jadwal massal, batas kasbon, konfirmasi) belum diuji ke PostgreSQL asli dan browser: jalankan `npm test`, migrasi 004, dan uji manual |
+
+
+## Tambahan v3 (dijalankan dengan pengganti jest sederhana karena npm offline)
+| Fitur | Skenario | Hasil diharapkan | Hasil aktual | Status |
+|---|---|---|---|---|
+| Potongan | telat 59 mnt / 60 mnt | denda 20.000 / alpa (1 hari + 25.000) | sesuai | Lulus (shim) |
+| Potongan | izin & sakit disetujui | 1 hari gaji, tanpa denda | sesuai | Lulus (shim) |
+| Potongan | presensi tidak valid | alpa | sesuai | Lulus (shim) |
+| Gaji | gaji sementara & rincian kasbon | 9 hari × 120.000 − 5.000 − 100.000 | sesuai | Lulus (shim) |
+| Presensi | tanpa lokasi | LOCATION_REQUIRED | sesuai | Lulus (shim) |
+| Presensi | di luar radius | in_radius=false, jarak > 1000 m, ditandai | sesuai | Lulus (shim) |
+| Cetak | 30 baris rincian, wadah ber-scroll & terpotong | semua baris tercetak, sidebar tersembunyi | 30/30 baris, sidebar tidak tercetak | Lulus (PDF uji HTML tiruan) |
+| Peta radius | seret penanda, ubah radius | lingkaran mengikuti | Belum diverifikasi — butuh `npm install` + browser | Perlu uji manual |

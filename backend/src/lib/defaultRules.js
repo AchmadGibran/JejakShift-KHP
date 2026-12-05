@@ -1,15 +1,13 @@
 // Nilai awal aturan. late_tolerance_min, late_step_min, late_step_fine, rejected_leave_penalty
 // sudah disetujui owner; sisanya ASUMSI tim (lihat docs/ASUMSI.md) dan dapat diubah di Pengaturan.
+// Rumus tetap (bukan opsi): denda telat = ceil((telat - toleransi) / kelipatan) x denda;
+// alpa = potong 1 hari gaji + denda alpa; izin/sakit disetujui = potong 1 hari gaji tanpa denda.
 module.exports = {
   late_tolerance_min: 20,
   late_step_min: 10,
   late_step_fine: 5000,
-  late_calc_mode: 'after_tolerance', // after_tolerance | from_zero
-  rejected_leave_penalty: 25000, // berlaku untuk alpa DAN izin ditolak
-  absence_deduction_mode: 'daily_wage', // daily_wage | fixed
-  absence_fixed_amount: 100000,
-  approved_leave_deduct: false,
-  approved_sick_deduct: false,
+  late_absent_min: 60, // telat >= nilai ini (sudah termasuk toleransi) dicatat alpa
+  rejected_leave_penalty: 25000, // denda alpa (juga izin ditolak, dan presensi tidak valid)
   checkin_window_before_min: 60,
   geofence_enabled: false,
   geofence_lat: 0.1337,

@@ -43,7 +43,7 @@ export function ToastProvider({ children }) {
     setTimeout(() => setItems((l) => l.filter((i) => i.id !== id)), tone === 'error' ? 7000 : 4000);
   }, []);
   const api2 = useMemo(() => ({ success: (t) => push('success', t), error: (t) => push('error', t), info: (t) => push('info', t) }), [push]);
-  const tone = { success: ['bg-accent', CheckCircle2], error: ['bg-danger', XCircle], info: ['bg-ink', Info] };
+  const tone = { success: ['bg-accent text-on-accent', CheckCircle2], error: ['bg-danger text-on-danger', XCircle], info: ['bg-ink text-paper', Info] };
   return (
     <ToastCtx.Provider value={api2}>
       {children}
@@ -51,7 +51,7 @@ export function ToastProvider({ children }) {
         {items.map((i) => {
           const [bg, Icon] = tone[i.tone];
           return (
-            <div key={i.id} role="status" className={`pointer-events-auto flex max-w-md animate-toast-in items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-pop ${bg}`}>
+            <div key={i.id} role="status" className={`pointer-events-auto flex max-w-md animate-toast-in items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium shadow-pop ${bg}`}>
               <Icon className="h-5 w-5 shrink-0" aria-hidden />{i.text}
             </div>
           );
@@ -81,7 +81,7 @@ export function MetaProvider({ children }) {
   if (state === 'checking') return <div className="min-h-screen bg-wash" aria-busy="true" />;
   if (state === 'waking' || state === 'down') {
     return (
-      <main className="min-h-screen grid place-items-center bg-ink p-6 text-white">
+      <main className="min-h-screen grid place-items-center bg-chrome p-6 text-white">
         <div className="max-w-sm text-center">
           <h1 className="text-2xl font-bold">{state === 'waking' ? 'Menyiapkan server…' : 'Server belum bisa dihubungi'}</h1>
           <p className="mt-3 text-white/70">
@@ -90,9 +90,9 @@ export function MetaProvider({ children }) {
               : 'Periksa koneksi internetmu, lalu coba lagi.'}
           </p>
           {state === 'waking' ? (
-            <div className="mx-auto mt-6 h-1 w-40 overflow-hidden rounded bg-white/20"><div className="h-full w-1/2 animate-pulse bg-white" /></div>
+            <div className="mx-auto mt-6 h-1 w-40 overflow-hidden rounded bg-white/20"><div className="h-full w-1/2 animate-pulse bg-paper" /></div>
           ) : (
-            <button onClick={run} className="mt-6 min-h-[44px] rounded-lg bg-white px-5 font-semibold text-ink">Coba lagi</button>
+            <button onClick={run} className="mt-6 min-h-[44px] rounded-lg bg-paper px-5 font-semibold text-ink">Coba lagi</button>
           )}
         </div>
       </main>

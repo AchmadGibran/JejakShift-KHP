@@ -1,7 +1,7 @@
 import { addMonths, dateLabel, monthLabel, rupiah, todayWita } from './format';
 import { lateFine } from './payroll';
 
-const rules = { late_tolerance_min: 20, late_step_min: 10, late_step_fine: 5000, late_calc_mode: 'after_tolerance' };
+const rules = { late_tolerance_min: 20, late_step_min: 10, late_step_fine: 5000, late_absent_min: 60 };
 
 describe('format', () => {
   test('rupiah', () => expect(rupiah(2635000).replace(/\s/g, ' ')).toMatch(/Rp\s?2\.635\.000/));
@@ -13,6 +13,5 @@ describe('format', () => {
 });
 
 describe('lateFine (pratinjau aturan)', () => {
-  test.each([[20, 0], [21, 5000], [30, 5000], [31, 10000], [60, 20000]])('%i menit', (m, e) => expect(lateFine(m, rules)).toBe(e));
-  test('from_zero', () => expect(lateFine(21, { ...rules, late_calc_mode: 'from_zero' })).toBe(15000));
+  test.each([[20, 0], [21, 5000], [30, 5000], [31, 10000], [59, 20000], [60, null]])('%i menit', (m, e) => expect(lateFine(m, rules)).toBe(e));
 });

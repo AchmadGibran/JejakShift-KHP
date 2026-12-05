@@ -1,37 +1,41 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Jost', 'Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
-        // Identitas "Hitam Putih": espresso gelap + krem hangat; hijau untuk aksi utama, biru untuk ubah/rincian,
-        // kuning untuk perhatian, merah untuk hapus/tolak/bahaya.
-        ink: '#17120f',
-        paper: '#ffffff',
-        line: '#e8dfd2',
-        mute: '#75695e',
-        wash: '#f7f2ea',
-        brand: { DEFAULT: '#8b5e3c', soft: '#f1e6d9' },
-        accent: { DEFAULT: '#1f7a5a', dark: '#165a43', soft: '#dff1e8' },
-        info: { DEFAULT: '#2457c5', soft: '#e4ecfc' },
-        warn: { DEFAULT: '#9a5b00', soft: '#fdf0d8' },
-        danger: { DEFAULT: '#c0281f', soft: '#fde8e6' },
+        // Identitas dari logo KHP: hitam dan putih. Nilai diambil dari variabel CSS (index.css) supaya mode gelap
+        // cukup mengganti variabel. Warna selain netral hanya untuk status dan jenis tindakan.
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        paper: 'rgb(var(--paper) / <alpha-value>)',
+        wash: 'rgb(var(--wash) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        mute: 'rgb(var(--mute) / <alpha-value>)',
+        chrome: 'rgb(var(--chrome) / <alpha-value>)',
+        brand: { DEFAULT: 'rgb(var(--brand) / <alpha-value>)', soft: 'rgb(var(--brand-soft) / <alpha-value>)' },
+        accent: { DEFAULT: 'rgb(var(--accent) / <alpha-value>)', dark: 'rgb(var(--accent-dark) / <alpha-value>)', soft: 'rgb(var(--accent-soft) / <alpha-value>)' },
+        info: { DEFAULT: 'rgb(var(--info) / <alpha-value>)', soft: 'rgb(var(--info-soft) / <alpha-value>)' },
+        warn: { DEFAULT: 'rgb(var(--warn) / <alpha-value>)', soft: 'rgb(var(--warn-soft) / <alpha-value>)' },
+        danger: { DEFAULT: 'rgb(var(--danger) / <alpha-value>)', soft: 'rgb(var(--danger-soft) / <alpha-value>)' },
+        'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
+        'on-info': 'rgb(var(--on-info) / <alpha-value>)',
+        'on-warn': 'rgb(var(--on-warn) / <alpha-value>)',
+        'on-danger': 'rgb(var(--on-danger) / <alpha-value>)',
       },
-      boxShadow: {
-        card: '0 1px 2px rgba(23,18,15,.05), 0 8px 24px -12px rgba(23,18,15,.14)',
-        pop: '0 20px 50px -12px rgba(23,18,15,.35)',
-      },
+      // Radius bertingkat: kontrol kecil, panel sedang, lembar dialog lebih besar.
+      borderRadius: { lg: '4px', xl: '6px', '2xl': '10px', '3xl': '14px' },
+      boxShadow: { card: 'none', pop: '0 16px 48px rgba(0,0,0,.28)' },
       keyframes: {
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
-        pop: { from: { opacity: 0, transform: 'translateY(12px) scale(.97)' }, to: { opacity: 1, transform: 'none' } },
-        'toast-in': { from: { opacity: 0, transform: 'translateY(-10px)' }, to: { opacity: 1, transform: 'none' } },
-        ring: { '0%': { boxShadow: '0 0 0 0 rgba(31,122,90,.45)' }, '100%': { boxShadow: '0 0 0 22px rgba(31,122,90,0)' } },
+        pop: { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
+        'toast-in': { from: { opacity: 0, transform: 'translateY(-8px)' }, to: { opacity: 1, transform: 'none' } },
       },
-      animation: { 'fade-in': 'fade-in .2s ease-out', pop: 'pop .22s ease-out', 'toast-in': 'toast-in .25s ease-out', ring: 'ring 1.8s ease-out infinite' },
+      animation: { 'fade-in': 'fade-in .18s ease-out', pop: 'pop .2s ease-out', 'toast-in': 'toast-in .22s ease-out' },
     },
   },
   plugins: [],

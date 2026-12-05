@@ -32,7 +32,7 @@ async function query(text, p = []) {
     const r = { id: `a${db.seq++}`, user_id: p[0], work_date: p[1], shift_id: p[2], check_in_at: p[3], check_out_at: null, late_minutes: p[4], in_lat: p[5], in_lng: p[6], in_accuracy_m: p[7], ai_status: 'pending', is_suspicious: false, ai_reasons: [], source: 'self' };
     db.attendance.push(r); return { rows: [r] };
   }
-  if (t.startsWith('UPDATE attendance SET ai_status')) { const r = db.attendance.find((a) => a.id === p[0]); Object.assign(r, { ai_status: p[1], is_suspicious: p[2], ai_score: p[3], ai_reasons: JSON.parse(p[4]) }); return { rows: [r] }; }
+  if (t.startsWith('UPDATE attendance SET ai_status')) { const r = db.attendance.find((a) => a.id === p[0]); Object.assign(r, { ai_status: p[1], is_suspicious: p[2], ai_score: p[3], ai_reasons: JSON.parse(p[4]), in_distance_m: p[5], in_radius: p[6] }); return { rows: [r] }; }
   if (t.startsWith('UPDATE attendance SET check_out_at')) { const r = db.attendance.find((a) => a.id === p[0]); r.check_out_at = p[1]; return { rows: [r] }; }
   // chatbot
   if (t.startsWith('SELECT id FROM chat_sessions WHERE id=$1 AND user_id=$2')) return { rows: db.sessions.filter((s) => s.id === p[0] && s.user_id === p[1]) };

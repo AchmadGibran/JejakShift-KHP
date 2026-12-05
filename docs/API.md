@@ -29,7 +29,7 @@ Karyawan memakai `dailyWage` (gaji harian); respons gaji memuat `dailyWage` dan 
 
 Respons `/payroll*` dan `/me/payroll` memuat `finalized` (boolean) dan `finalizedAt` bila bulan terkunci. Seluruh `/api/v1` dibatasi 300 permintaan/menit per IP (`RATE_LIMITED` 429). Peran dan status aktif akun diperiksa di setiap permintaan (cache 15 detik; dibersihkan seketika saat akun dinonaktifkan).
 
-Kode galat: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `ALREADY_CHECKED_IN` 409, `NOT_CHECKED_IN` 409, `OVERLAPPING_REQUEST` 409, `ALREADY_DECIDED` 409, `IN_USE` 409, `MONTH_LOCKED` 409, `NO_SCHEDULE` 422, `OUTSIDE_CHECKIN_WINDOW` 422, `RATE_LIMITED` 429, `INTERNAL` 500, `AI_UNAVAILABLE` 503, `CHATBOT_QUOTA` 503, `CHATBOT_TIMEOUT` 504.
+Kode galat: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `ALREADY_CHECKED_IN` 409, `NOT_CHECKED_IN` 409, `OVERLAPPING_REQUEST` 409, `ALREADY_DECIDED` 409, `IN_USE` 409, `MONTH_LOCKED` 409, `NO_SCHEDULE` 422, `LOCATION_REQUIRED` 422, `OUTSIDE_CHECKIN_WINDOW` 422, `RATE_LIMITED` 429, `INTERNAL` 500, `AI_UNAVAILABLE` 503, `CHATBOT_QUOTA` 503, `CHATBOT_TIMEOUT` 504.
 
 ## Kontrak layanan AI (dibuat tim AE; backend sebagai klien)
 `POST {AI_SERVICE_URL}/v1/attendance/anomaly` (timeout 3 dtk, 1 retry untuk galat jaringan/5xx) dan `GET {AI_SERVICE_URL}/health`.
