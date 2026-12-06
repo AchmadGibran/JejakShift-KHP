@@ -15,16 +15,16 @@ async function run() {
   await migrate();
   const ds = generateDataset({ today: process.env.SEED_TODAY || witaDate() });
   const hash = await bcrypt.hash(config.demoPassword, 10);
-  const ins = (c, table, rows) =>
-    Promise.all(
-      rows.map((r) => {
-        const keys = Object.keys(r);
-        return c.query(
-          `INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(',')})`,
-          keys.map((k) => (k === 'ai_reasons' ? JSON.stringify(r[k]) : r[k])),
-        );
-      }),
-    );
+  // Berurutan: satu koneksi transaksi tidak boleh menjalankan beberapa query sekaligus.
+  const ins = async (c, table, rows) => {
+    for (const r of rows) {
+      const keys = Object.keys(r);
+      await c.query(
+        `INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(',')})`,
+        keys.map((k) => (k === 'ai_reasons' ? JSON.stringify(r[k]) : r[k])),
+      );
+    }
+  };
   await tx(async (c) => {
     await c.query(
       'TRUNCATE payroll_snapshots, day_overrides, rate_limits, audit_log, chat_messages, chat_sessions, attendance, requests, schedules, shifts, rules, users RESTART IDENTITY CASCADE',
