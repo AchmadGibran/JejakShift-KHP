@@ -39,14 +39,28 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Root />} />
-      <Route path="/app" element={<Guard role="employee"><EmployeeLayout /></Guard>}>
+      <Route
+        path="/app"
+        element={
+          <Guard role="employee">
+            <EmployeeLayout />
+          </Guard>
+        }
+      >
         <Route index element={<EmpHome />} />
         <Route path="riwayat" element={<EmpHistory />} />
         <Route path="pengajuan" element={<EmpRequests />} />
         <Route path="slip" element={<EmpSlip />} />
         <Route path="panduan" element={<Guide />} />
       </Route>
-      <Route path="/owner" element={<Guard role="owner"><OwnerLayout /></Guard>}>
+      <Route
+        path="/owner"
+        element={
+          <Guard role="owner">
+            <OwnerLayout />
+          </Guard>
+        }
+      >
         <Route index element={<Overview />} />
         <Route path="konfirmasi" element={<Confirmations />} />
         <Route path="karyawan" element={<Staff />} />

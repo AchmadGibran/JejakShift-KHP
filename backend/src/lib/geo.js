@@ -1,3 +1,5 @@
+'use strict';
+
 const toRad = (d) => (d * Math.PI) / 180;
 // Jarak lingkaran besar dalam km
 function haversineKm(lat1, lng1, lat2, lng2) {

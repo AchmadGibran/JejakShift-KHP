@@ -2,7 +2,7 @@
   "name": "khp-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "API presensi online & potongan gaji — Kedai Hitam Putih (prototype capstone Asah 2026, tim A26-CS275)",
+  "description": "API presensi online & potongan gaji Kedai Hitam Putih (capstone Asah 2026, tim A26-CS275)",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"
@@ -13,12 +13,11 @@
     "migrate": "node src/db/migrate.js",
     "seed": "node seed/seed.js",
     "export:csv": "node seed/exportCsv.js",
-    "sync:guide": "node scripts/syncGuide.js",
     "lint": "eslint .",
-    "format": "prettier --write \"{src,seed,tests,scripts}/**/*.js\" \"*.js\"",
+    "format": "prettier --write \"{src,seed,tests}/**/*.js\" \"*.js\"",
     "test": "jest --runInBand",
-    "build": "node scripts/syncGuide.js",
-    "format:check": "prettier --check \"{src,seed,tests,scripts}/**/*.js\" \"*.js\""
+    "build": "echo \"Backend tidak perlu build.\"",
+    "format:check": "prettier --check \"{src,seed,tests}/**/*.js\" \"*.js\""
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

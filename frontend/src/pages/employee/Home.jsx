@@ -1,50 +1,92 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogIn, LogOut, MapPin } from 'lucide-react';
+import { ChevronRight, FileText, LogIn, LogOut, MapPin } from 'lucide-react';
 import { Alert, Badge, Button, Card, ErrorState, Spinner, useConfirm } from '../../components/ui';
+import ShiftRuler, { clockToMin } from '../../components/ShiftRuler';
 import { useAuth, useToast } from '../../lib/contexts';
 import { useAsync } from '../../lib/hooks';
 import { errorMessage, get, send } from '../../lib/api';
-import ShiftRuler, { clockToMin } from '../../components/ShiftRuler';
 import { clockWita, currentMonth, dateLabel, rupiah, timeWita, todayWita } from '../../lib/format';
 
 // Lokasi WAJIB: tanpa koordinat, jarak ke kedai tidak dapat diperiksa dan server menolak presensi.
 function getPosition() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Perangkat/browser ini tidak mendukung lokasi, jadi presensi tidak bisa dicatat. Gunakan ponsel dengan browser terbaru.'));
+    if (!navigator.geolocation) {
+      reject(
+        new Error('Browser ini tidak bisa membaca lokasi. Gunakan browser ponsel versi terbaru.'),
+      );
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      (e) => reject(new Error(e.code === 1
-        ? 'Izin lokasi ditolak. Presensi wajib dengan lokasi aktif: ketuk ikon gembok di address bar → Izin → Lokasi → Izinkan, nyalakan GPS, lalu coba lagi.'
-        : 'Lokasi belum terbaca. Nyalakan GPS, pastikan sinyal baik (lebih baik di luar ruangan), lalu coba lagi.')),
+      (p) =>
+        resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      (e) =>
+        reject(
+          new Error(
+            e.code === 1
+              ? 'Izin lokasi ditolak. Buka pengaturan situs di browser (ikon gembok di samping alamat), izinkan Lokasi, lalu coba lagi.'
+              : 'Lokasi belum terbaca. Nyalakan GPS, tunggu sinyal (lebih baik dekat jendela/luar ruangan), lalu coba lagi.',
+          ),
+        ),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     );
   });
 }
 
 const REASON_TEXT = {
-  NO_SCHEDULE: 'Tidak ada jadwal shift hari ini.',
+  NO_SCHEDULE: 'Hari ini kamu tidak dijadwalkan.',
   OUTSIDE_CHECKIN_WINDOW: 'Presensi belum dibuka atau sudah ditutup untuk shift ini.',
 };
+
+function attendanceBadge(att, lateAbsentMin, toleranceMin) {
+  if (att.lateMinutes >= lateAbsentMin)
+    return <Badge tone="danger">Terlambat {att.lateMinutes} menit, dihitung alpa</Badge>;
+  if (att.lateMinutes > toleranceMin)
+    return <Badge tone="warn">Terlambat {att.lateMinutes} menit</Badge>;
+  if (att.lateMinutes > 0) return <Badge tone="success">Masih dalam toleransi</Badge>;
+  return <Badge tone="success">Tepat waktu</Badge>;
+}
 
 function MonthSummary() {
   const month = currentMonth();
   const load = useCallback(() => get('/me/payroll', { month }).then((r) => r.data), [month]);
   const { data } = useAsync(load);
-  if (!data || !data.hasData) return null;
-  const hadir = data.summary.present + data.summary.late;
-  const items = [['Hadir', `${hadir}`, `dari ${data.summary.scheduledDays} hari`], ['Terlambat', `${data.summary.late}`, 'kali'], ['Potongan', rupiah(data.totals.totalDeductions), 'sejauh ini']];
+  if (!data?.hasData) return null;
+  const present = data.summary.present + data.summary.late;
+  const stats = [
+    ['Hadir', present, `dari ${data.summary.scheduledDays} hari`],
+    ['Terlambat', data.summary.late, 'kali'],
+    [
+      'Tidak masuk',
+      data.summary.absent + data.summary.leave + data.summary.sick + data.summary.rejectedLeave,
+      'hari',
+    ],
+  ];
   return (
     <Card>
-      <p className="mb-3 text-sm font-semibold text-mute">Bulan ini</p>
-      <dl className="grid grid-cols-3 gap-3">
-        {items.map(([k, v, s]) => (
-          <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className={`numeral mt-1 ${v.length > 6 ? 'text-xl' : 'text-3xl'}`}>{v}</dd><dd className="text-xs text-mute">{s}</dd></div>
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg">Bulan ini</h2>
+        <Link to="/app/slip" className="text-sm font-semibold text-info hover:underline">
+          Lihat slip
+        </Link>
+      </div>
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-line rounded-xl bg-wash py-3 text-center">
+        {stats.map(([label, value, sub]) => (
+          <div key={label}>
+            <dt className="text-xs text-mute">{label}</dt>
+            <dd className="numeral text-3xl">{value}</dd>
+            <dd className="text-xs text-mute">{sub}</dd>
+          </div>
         ))}
       </dl>
-      <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3">
-        <p className="text-xs text-mute">Gaji sementara yang sudah jadi hakmu<br />({hadir} hari × {rupiah(data.dailyWage)} − denda − kasbon)</p>
-        <p className="numeral text-2xl">{rupiah(data.accruedNet ?? data.dailyWage * hadir)}</p>
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">Gaji yang sudah jadi hakmu</p>
+          <p className="text-xs text-mute">
+            {present} hari × {rupiah(data.dailyWage)}, dikurangi denda dan kasbon
+          </p>
+        </div>
+        <p className="numeral shrink-0 text-2xl">{rupiah(data.accruedNet ?? 0)}</p>
       </div>
     </Card>
   );
@@ -60,76 +102,158 @@ export default function Home() {
   const load = useCallback(() => get('/attendance/today').then((r) => r.data), []);
   const { data, error, loading, reload } = useAsync(load);
 
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function act(kind) {
-    if (kind === 'check-out' && !(await confirm({ title: 'Presensi keluar sekarang?', message: 'Pastikan pekerjaan shift ini sudah selesai.', tone: 'warn', confirmLabel: 'Ya, presensi keluar', icon: LogOut }))) return;
-    setBusy(true); setFormErr('');
+    if (kind === 'check-out') {
+      const ok = await confirm({
+        title: 'Presensi keluar sekarang?',
+        message: 'Pastikan pekerjaan shift ini sudah selesai.',
+        tone: 'warn',
+        confirmLabel: 'Ya, presensi keluar',
+        icon: LogOut,
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    setFormErr('');
     try {
-      const pos = await getPosition();
-      const { data: d } = await send('post', `/attendance/${kind}`, pos);
+      const position = await getPosition();
+      const { data: result } = await send('post', `/attendance/${kind}`, position);
       if (kind === 'check-in') {
-        const late = d.lateMinutes;
-        if (late >= data.lateAbsentMin) toast.error(`Presensi masuk tercatat pukul ${timeWita(d.attendance.checkInAt)} WITA, tetapi terlambat ${late} menit (batas ${data.lateAbsentMin} menit) sehingga dihitung alpa.`);
-        else toast.success(`Presensi masuk tercatat pukul ${timeWita(d.attendance.checkInAt)} WITA${late > 0 ? ` (terlambat ${late} menit)` : ''}.`);
-        if (d.ai.status === 'unavailable') toast.info(d.ai.message);
-      } else toast.success(`Presensi keluar tercatat pukul ${timeWita(d.checkOutAt)} WITA. Terima kasih!`);
+        const late = result.lateMinutes;
+        const at = timeWita(result.attendance.checkInAt);
+        if (late >= data.lateAbsentMin)
+          toast.error(
+            `Masuk tercatat ${at} WITA, tetapi terlambat ${late} menit sehingga dihitung alpa.`,
+          );
+        else
+          toast.success(`Masuk tercatat ${at} WITA${late > 0 ? `, terlambat ${late} menit` : ''}.`);
+        if (result.ai.status === 'unavailable') toast.info(result.ai.message);
+      } else {
+        toast.success(`Keluar tercatat ${timeWita(result.checkOutAt)} WITA. Terima kasih!`);
+      }
       await reload();
-    } catch (e) { const m = errorMessage(e); setFormErr(m); toast.error(m); } finally { setBusy(false); }
+    } catch (e) {
+      const message = errorMessage(e);
+      setFormErr(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
+
   const att = data.attendance;
-  const done = att?.checkOutAt;
+  const finished = !!att?.checkOutAt;
   const mode = data.canCheckOut ? 'check-out' : 'check-in';
   const disabled = !data.canCheckIn && !data.canCheckOut;
-  const label = data.canCheckOut ? 'Presensi Keluar' : 'Presensi Masuk';
-  const hint = done ? 'Presensi hari ini sudah selesai.' : att && !data.canCheckOut ? '' : disabled ? REASON_TEXT[data.reason] || '' : '';
+  const hint = finished
+    ? 'Presensi hari ini sudah lengkap.'
+    : disabled && data.shift
+      ? REASON_TEXT[data.reason] || ''
+      : '';
+  const firstName = user.name.split(' ')[0];
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-line bg-chrome p-6 text-center text-white">
-        <p className="text-sm text-white/60">{dateLabel(todayWita(now))}</p>
-        <p className="numeral mt-1 text-6xl sm:text-7xl" aria-label="Jam sekarang WITA">{clockWita(now)}</p>
-        <p className="mt-1 text-xs text-white/60">WITA</p>
-        <p className="mt-4 text-sm">Halo, <strong>{user.name}</strong></p>
-      </div>
+      <section className="overflow-hidden rounded-3xl bg-chrome text-white dark:border dark:border-line">
+        <div className="tiles h-2.5" aria-hidden />
+        <div className="px-6 pb-6 pt-5">
+          <p className="text-sm text-white/70">Halo, {firstName}</p>
+          <p
+            className="numeral mt-2 text-[3.75rem] leading-none sm:text-7xl"
+            aria-label="Jam sekarang (WITA)"
+          >
+            {clockWita(now).slice(0, 5)}
+            <span className="ml-1 text-2xl text-white/50">{clockWita(now).slice(5)}</span>
+          </p>
+          <p className="mt-2 text-sm text-white/70">{dateLabel(todayWita(now))} (WITA)</p>
+        </div>
+      </section>
 
       <Card>
         {data.shift ? (
           <>
-            <div className="flex items-center justify-between">
-              <div><p className="text-sm text-mute">Shift hari ini</p><p className="text-lg font-semibold">{data.shift.name}</p></div>
-              <p className="num text-lg font-medium">{data.shift.startTime}–{data.shift.endTime}</p>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg">Shift {data.shift.name}</h2>
+              <p className="num font-medium">
+                {data.shift.startTime}–{data.shift.endTime}
+              </p>
             </div>
-            <ShiftRuler className="mt-4" start={data.shift.startTime} end={data.shift.endTime} now={clockToMin(clockWita(now))}
-              checkIn={att ? clockToMin(timeWita(att.checkInAt)) : null} checkOut={att?.checkOutAt ? clockToMin(timeWita(att.checkOutAt)) : null} late={att?.lateMinutes > 0} />
+            <ShiftRuler
+              className="mt-3"
+              start={data.shift.startTime}
+              end={data.shift.endTime}
+              tolerance={data.lateToleranceMin}
+              now={clockToMin(clockWita(now))}
+              checkIn={att ? clockToMin(timeWita(att.checkInAt)) : null}
+              checkOut={att?.checkOutAt ? clockToMin(timeWita(att.checkOutAt)) : null}
+              late={att?.lateMinutes > data.lateToleranceMin}
+            />
+            {att && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-3">
+                <div>
+                  <p className="text-xs text-mute">Masuk</p>
+                  <p className="num text-xl font-semibold">{timeWita(att.checkInAt)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-mute">Keluar</p>
+                  <p className="num text-xl font-semibold">{timeWita(att.checkOutAt)}</p>
+                </div>
+                {attendanceBadge(att, data.lateAbsentMin, data.lateToleranceMin)}
+              </div>
+            )}
           </>
-        ) : <p className="font-semibold">Tidak ada jadwal shift hari ini.</p>}
+        ) : (
+          <p className="font-medium">
+            Hari ini kamu tidak dijadwalkan. Cek jadwal di menu Riwayat.
+          </p>
+        )}
       </Card>
 
       {formErr && <Alert>{formErr}</Alert>}
-      <Button variant="primary" loading={busy} disabled={disabled} onClick={() => act(mode)} className="min-h-[88px] w-full !rounded-2xl text-xl">
-        {mode === 'check-in' ? <LogIn className="h-6 w-6" aria-hidden /> : <LogOut className="h-6 w-6" aria-hidden />}{label}
-      </Button>
-      {hint && <p className="text-center text-sm text-mute">{hint}</p>}
-      <p className="flex items-start gap-2 text-xs text-mute"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span>Lokasi (GPS) <strong>wajib aktif</strong> saat presensi masuk dan keluar agar jarak ke kedai bisa diperiksa. Tanpa izin lokasi, presensi tidak dapat dicatat.</span></p>
-
-      {att && (
-        <Card>
-          <p className="mb-2 text-sm font-semibold text-mute">Status terakhir</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <div><p className="text-xs text-mute">Masuk</p><p className="num text-xl font-bold">{timeWita(att.checkInAt)}</p></div>
-            <div><p className="text-xs text-mute">Keluar</p><p className="num text-xl font-bold">{timeWita(att.checkOutAt)}</p></div>
-            {att.lateMinutes >= data.lateAbsentMin ? <Badge tone="danger">Terlambat {att.lateMinutes} menit · dihitung alpa</Badge>
-              : att.lateMinutes > 0 ? <Badge tone={att.lateMinutes > data.lateToleranceMin ? 'danger' : 'warn'}>Terlambat {att.lateMinutes} menit</Badge> : <Badge tone="success">Tepat waktu</Badge>}
-            {!att.hasLocation && <Badge>Manual / tanpa lokasi</Badge>}
-          </div>
-        </Card>
+      {!finished && data.shift && (
+        <Button
+          variant="primary"
+          loading={busy}
+          disabled={disabled}
+          onClick={() => act(mode)}
+          className="min-h-[84px] w-full !rounded-3xl text-xl"
+        >
+          {mode === 'check-in' ? (
+            <LogIn className="h-6 w-6" aria-hidden />
+          ) : (
+            <LogOut className="h-6 w-6" aria-hidden />
+          )}
+          {data.canCheckOut ? 'Presensi Keluar' : 'Presensi Masuk'}
+        </Button>
       )}
+      {hint && <p className="text-center text-sm text-mute">{hint}</p>}
+      {!finished && !disabled && data.shift && (
+        <p className="flex items-center justify-center gap-1.5 text-xs text-mute">
+          <MapPin className="h-3.5 w-3.5" aria-hidden />
+          Lokasi GPS wajib aktif saat presensi.
+        </p>
+      )}
+
       <MonthSummary />
-      <Link to="/app/pengajuan" className="flex min-h-[56px] items-center justify-between rounded-2xl border border-line bg-paper px-4 font-semibold transition hover:border-ink">Ajukan izin, sakit, atau kasbon <span aria-hidden>›</span></Link>
+
+      <Link
+        to="/app/pengajuan"
+        className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-line bg-paper px-4 font-semibold transition hover:border-ink"
+      >
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-wash">
+          <FileText className="h-4 w-4" aria-hidden />
+        </span>
+        <span className="flex-1">Ajukan izin, sakit, atau kasbon</span>
+        <ChevronRight className="h-5 w-5 text-mute" aria-hidden />
+      </Link>
     </div>
   );
 }

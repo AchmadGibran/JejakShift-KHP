@@ -1,0 +1,10 @@
+{
+  "name": "Presensi Kedai Hitam Putih",
+  "short_name": "KHP Presensi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "id",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

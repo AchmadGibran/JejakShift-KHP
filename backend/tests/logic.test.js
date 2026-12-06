@@ -5,17 +5,30 @@ const { faqMatch } = require('../src/services/chatbotService');
 const { toCsv } = require('../src/lib/csv');
 const DEFAULTS = require('../src/lib/defaultRules');
 
-const pagi = { name: 'Pagi', start_time: '08:00:00', end_time: '16:00:00', crosses_midnight: false };
+const pagi = {
+  name: 'Pagi',
+  start_time: '08:00:00',
+  end_time: '16:00:00',
+  crosses_midnight: false,
+};
 const malam = { name: 'Malam', start_time: '16:00', end_time: '24:00', crosses_midnight: false };
 const utc = (d, hm) => new Date(`${d}T${hm}:00Z`);
 
 describe('waktu WITA', () => {
-  test('23:30 UTC = hari berikutnya di WITA', () => expect(T.witaDate(utc('2026-12-01', '23:30'))).toBe('2026-12-02'));
-  test('08:03 WITA = 00:03 UTC', () => expect(T.witaToUtc('2026-12-01', 483).toISOString()).toBe('2026-12-01T00:03:00.000Z'));
+  test('23:30 UTC = hari berikutnya di WITA', () =>
+    expect(T.witaDate(utc('2026-12-01', '23:30'))).toBe('2026-12-02'));
+  test('08:03 WITA = 00:03 UTC', () =>
+    expect(T.witaToUtc('2026-12-01', 483).toISOString()).toBe('2026-12-01T00:03:00.000Z'));
   test('shift Malam berakhir 24:00 = 00:00 WITA hari berikutnya', () =>
     expect(T.shiftBounds('2026-12-01', malam).end.toISOString()).toBe('2026-12-01T16:00:00.000Z'));
   test('shift lewat tengah malam menambah satu hari', () =>
-    expect(T.shiftBounds('2026-12-01', { start_time: '22:00', end_time: '06:00', crosses_midnight: true }).end.toISOString()).toBe('2026-12-01T22:00:00.000Z'));
+    expect(
+      T.shiftBounds('2026-12-01', {
+        start_time: '22:00',
+        end_time: '06:00',
+        crosses_midnight: true,
+      }).end.toISOString(),
+    ).toBe('2026-12-01T22:00:00.000Z'));
   test('validasi tanggal & bulan', () => {
     expect(T.isValidDate('2026-02-30')).toBe(false);
     expect(T.isValidDate('2026-02-28')).toBe(true);
@@ -25,35 +38,67 @@ describe('waktu WITA', () => {
 
 describe('resolveCheckInTarget (jendela presensi)', () => {
   const cand = [{ workDate: '2026-12-01', shift: pagi }];
-  test('tanpa jadwal -> NO_SCHEDULE', () => expect(resolveCheckInTarget(utc('2026-12-01', '00:00'), [], DEFAULTS).error).toBe('NO_SCHEDULE'));
+  test('tanpa jadwal -> NO_SCHEDULE', () =>
+    expect(resolveCheckInTarget(utc('2026-12-01', '00:00'), [], DEFAULTS).error).toBe(
+      'NO_SCHEDULE',
+    ));
   test('61 menit sebelum shift -> di luar jendela', () =>
-    expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 8 * 60 - 61), cand, DEFAULTS).error).toBe('OUTSIDE_CHECKIN_WINDOW'));
+    expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 8 * 60 - 61), cand, DEFAULTS).error).toBe(
+      'OUTSIDE_CHECKIN_WINDOW',
+    ));
   test('60 menit sebelum shift -> diterima', () =>
-    expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 8 * 60 - 60), cand, DEFAULTS).workDate).toBe('2026-12-01'));
+    expect(
+      resolveCheckInTarget(T.witaToUtc('2026-12-01', 8 * 60 - 60), cand, DEFAULTS).workDate,
+    ).toBe('2026-12-01'));
   test('setelah shift selesai -> ditolak', () =>
-    expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 16 * 60 + 1), cand, DEFAULTS).error).toBe('OUTSIDE_CHECKIN_WINDOW'));
+    expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 16 * 60 + 1), cand, DEFAULTS).error).toBe(
+      'OUTSIDE_CHECKIN_WINDOW',
+    ));
 });
 
 describe('stub penandaan presensi', () => {
-  const base = { attendanceId: 'a', checkInAt: '2026-12-01T00:05:00Z', shiftStart: '2026-12-01T00:00:00Z', lat: 0.1337, lng: 117.4753, accuracyM: 12 };
+  const base = {
+    attendanceId: 'a',
+    checkInAt: '2026-12-01T00:05:00Z',
+    shiftStart: '2026-12-01T00:00:00Z',
+    lat: 0.1337,
+    lng: 117.4753,
+    accuracyM: 12,
+  };
   test('presensi wajar tidak ditandai', () => expect(analyzeStub(base).isSuspicious).toBe(false));
-  test('akurasi > 100 m -> LOW_ACCURACY', () => expect(analyzeStub({ ...base, accuracyM: 250 }).reasons).toEqual(['LOW_ACCURACY']));
+  test('akurasi > 100 m -> LOW_ACCURACY', () =>
+    expect(analyzeStub({ ...base, accuracyM: 250 }).reasons).toEqual(['LOW_ACCURACY']));
   test('pindah ~2.700 km dalam 10 jam -> IMPOSSIBLE_SPEED', () =>
-    expect(analyzeStub({ ...base, lat: -8.49, lng: 140.4, previous: { checkInAt: '2026-11-30T14:05:00Z', lat: 0.1337, lng: 117.4753 } }).reasons).toEqual(['IMPOSSIBLE_SPEED']));
+    expect(
+      analyzeStub({
+        ...base,
+        lat: -8.49,
+        lng: 140.4,
+        previous: { checkInAt: '2026-11-30T14:05:00Z', lat: 0.1337, lng: 117.4753 },
+      }).reasons,
+    ).toEqual(['IMPOSSIBLE_SPEED']));
   test('lebih dari 3 jam dari jadwal -> UNUSUAL_TIME', () =>
-    expect(analyzeStub({ ...base, checkInAt: '2026-12-01T03:30:00Z' }).reasons).toEqual(['UNUSUAL_TIME']));
+    expect(analyzeStub({ ...base, checkInAt: '2026-12-01T03:30:00Z' }).reasons).toEqual([
+      'UNUSUAL_TIME',
+    ]));
 });
 
 describe('chatbot FAQ & CSV', () => {
-  test('FAQ menjawab kasbon', () => expect(faqMatch('Bagaimana cara ajukan kasbon?')).toMatch(/Kasbon/));
+  test('FAQ menjawab kasbon', () =>
+    expect(faqMatch('Bagaimana cara ajukan kasbon?')).toMatch(/Kasbon/));
   test('"berapa potongan terlambat" -> aturan denda, bukan slip', () => {
     const a = faqMatch('berapa potongan terlambat');
     expect(a).toMatch(/20 menit/);
     expect(a).toMatch(/5\.000/);
   });
-  test('"batas pengajuan izin kasbon" -> batas kasbon', () => expect(faqMatch('berapa batas pengajuan izin kasbon')).toMatch(/Batas kasbon/));
-  test('FAQ memakai nilai aturan yang diberikan', () => expect(faqMatch('berapa denda telat', { ...DEFAULTS, late_step_fine: 7000 })).toMatch(/7\.000/));
-  test('pertanyaan di luar konteks tidak cocok FAQ', () => expect(faqMatch('Siapa presiden Amerika?')).toBeNull());
+  test('"batas pengajuan izin kasbon" -> batas kasbon', () =>
+    expect(faqMatch('berapa batas pengajuan izin kasbon')).toMatch(/Batas kasbon/));
+  test('FAQ memakai nilai aturan yang diberikan', () =>
+    expect(faqMatch('berapa denda telat', { ...DEFAULTS, late_step_fine: 7000 })).toMatch(
+      /7\.000/,
+    ));
+  test('pertanyaan di luar konteks tidak cocok FAQ', () =>
+    expect(faqMatch('Siapa presiden Amerika?')).toBeNull());
   test('CSV: koma/kutip di-escape dan formula dinetralkan', () => {
     const csv = toCsv([{ a: 'x,"y"', b: '=1+1' }], ['a', 'b']);
     expect(csv).toMatch(/"x,""y"""/);
