@@ -5,6 +5,7 @@ const { query } = require('../db/pool');
 const { handler } = require('../lib/http');
 const ai = require('../services/aiService');
 
+/** Status layanan. Dipakai frontend saat memuat (server gratis bisa "tidur") dan oleh pemantau uptime. */
 const check = handler(async (_req, res) => {
   let db = 'down';
   try {
@@ -20,8 +21,7 @@ const check = handler(async (_req, res) => {
       status: healthy ? 'ok' : 'degraded',
       db,
       ai: await ai.health(),
-      aiMode: config.aiMode,
-      chatbot: config.geminiKey ? 'gemini' : 'faq',
+      chatbot: config.chatbot.geminiKey ? 'gemini' : 'faq',
       demo: config.demoMode,
       time: new Date().toISOString(),
     },

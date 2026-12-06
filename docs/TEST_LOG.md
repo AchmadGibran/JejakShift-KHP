@@ -1,5 +1,22 @@
 # TEST_LOG — kasus uji dan hasil nyata
 
+## v4 (Desember 2026): Supabase/Vercel, keamanan, desain ulang
+Lingkungan pengerjaan v4 tanpa akses npm/jaringan, jadi Jest/Vitest/Vite asli **belum** dijalankan. Yang dijalankan sungguhan:
+
+| Pemeriksaan | Cara | Hasil |
+|---|---|---|
+| Tes backend murni + layanan (DB tiruan) | Berkas Jest dijalankan dengan shim mini: payrollEngine 31, logic 19, seedGolden 3, attendance.service 14, chatbot 36, auth 5, **security 13 (baru)** | **121 lulus, 0 gagal** |
+| Rangkaian rute Express | `require('./src/app')` dengan stub paket, mode test dan produksi (rate limit DB) | Semua handler terdefinisi |
+| Lint backend | ESLint 10 dengan aturan inti (no-undef, no-unused-vars, eqeqeq, dll.) | 0 galat |
+| Frontend: identifier tak terdefinisi/tak terpakai | `tsc --checkJs` (TS2304/TS6133) | 0 temuan |
+| Tes `format.test.js` frontend | dibundel esbuild + shim | 12 lulus |
+| Tampilan | Build pratinjau (esbuild + Tailwind 4 mode kompatibel + data seed tiruan), tangkapan layar Playwright 390 px & 1280 px, terang & gelap | Tanpa galat console |
+| CSP produksi | Halaman pratinjau disajikan dengan header CSP dari `frontend/vercel.json` | Tanpa pelanggaran CSP |
+
+**Wajib dijalankan tim** sebelum demo: `npm install && npm run lint && npm test && npm run build`, `npm run migrate` ke Supabase (migrasi 006), lalu checklist `DEPLOY.md` §5. Catat hasil aslinya di tabel ini.
+
+## Riwayat sebelumnya
+
 **Aturan pengisian:** hanya hasil yang benar-benar dieksekusi. Lingkungan pembuatan tidak punya jaringan, PostgreSQL, atau browser; paket npm (Express, Jest, Supertest, pg, React, Vite) tidak terpasang. Karena itu:
 - **Lulus (shim)** = berkas tes berformat Jest dijalankan dengan shim mini buatan sendiri (`describe/test/expect/jest.mock`) di Node, memakai **DB tiruan dalam memori** (`tests/helpers/fakeDb.js`, bukan PostgreSQL) dan stub `jsonwebtoken`. Total 100 kasus lulus (payrollEngine 24, logic 19, seedGolden 3, attendance.service 13, chatbot 36, auth 5).
 - **Lulus (Jest asli, laporan tim)** = dijalankan tim di mesin sendiri dengan `npm test`: **7 suite, 118 tes lulus** (backend; termasuk `tests/api.test.js` dengan Supertest). Jalankan pertama menemukan 1 kegagalan nyata (alamat tidak dikenal membalas 401, bukan 404) dan satu peringatan opsi `express-rate-limit`; keduanya diperbaiki, lalu 118/118 lulus. Hasil frontend (Vitest) belum dilaporkan.

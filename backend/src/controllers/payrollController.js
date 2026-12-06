@@ -14,7 +14,7 @@ const list = handler(async (req, res) => {
   ok(
     res,
     rows.map(({ days: _days, ...summary }) => summary),
-    { month, count: rows.length },
+    { month, count: rows.length, locked: rows.length > 0 && rows.every((row) => row.finalized) },
   );
 });
 
@@ -29,23 +29,14 @@ const mine = handler(async (req, res) => {
   ok(res, row);
 });
 
-const assertMonthEnded = (month) => {
-  if (month > time.witaMonth()) {
-    const message = 'Bulan yang belum berjalan tidak bisa dikunci.';
-    throw errors.validation(message, [{ field: 'month', message }]);
-  }
-};
-
 const finalize = handler(async (req, res) => {
   const { month } = req.body;
-  assertMonthEnded(month);
   const count = await payroll.finalizeMonth(month, req.user.id);
   ok(res, { month, finalized: true, count });
 });
 
 const reopen = handler(async (req, res) => {
   const { month } = req.body;
-  assertMonthEnded(month);
   const removed = await payroll.reopenMonth(month, req.user.id);
   ok(res, { month, finalized: false, removed });
 });

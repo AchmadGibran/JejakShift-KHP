@@ -10,9 +10,23 @@ const SIZE = {
 export default function Logo({ light = false, size = 'md', tagline = true, className }) {
   const [big, small] = SIZE[size];
   return (
-    <div role="img" aria-label="Kedai Hitam Putih, sejak 2015" className={cx('inline-flex flex-col items-center leading-none', light ? 'text-white' : 'text-ink', className)}>
-      <span aria-hidden className={cx('font-display font-light tracking-[0.06em]', big)}>KHP</span>
-      {tagline && <span aria-hidden className={cx('font-medium uppercase', small)}>Since 2015</span>}
+    <div
+      role="img"
+      aria-label="Kedai Hitam Putih, sejak 2015"
+      className={cx(
+        'inline-flex flex-col items-center leading-none',
+        light ? 'text-white' : 'text-ink',
+        className,
+      )}
+    >
+      <span aria-hidden className={cx('font-display font-light tracking-[0.06em]', big)}>
+        KHP
+      </span>
+      {tagline && (
+        <span aria-hidden className={cx('font-medium uppercase', small)}>
+          Since 2015
+        </span>
+      )}
     </div>
   );
 }

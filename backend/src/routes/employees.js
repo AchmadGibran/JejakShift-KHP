@@ -11,8 +11,18 @@ router.use(authenticate, requireRole('owner'));
 
 router.get('/', controller.list);
 router.post('/', validate(schemas.employeeCreate), controller.create);
-router.get('/:id/month-detail', validate(schemas.idParam, 'params'), validate(schemas.monthQuery, 'query'), days.monthDetail);
-router.put('/:id/days/:date', validate(schemas.dayParams, 'params'), validate(schemas.daySet), days.setDay);
+router.get(
+  '/:id/month-detail',
+  validate(schemas.idParam, 'params'),
+  validate(schemas.monthQuery, 'query'),
+  days.monthDetail,
+);
+router.put(
+  '/:id/days/:date',
+  validate(schemas.dayParams, 'params'),
+  validate(schemas.daySet),
+  days.setDay,
+);
 router.get('/:id', validate(schemas.idParam, 'params'), controller.get);
 router.put(
   '/:id',

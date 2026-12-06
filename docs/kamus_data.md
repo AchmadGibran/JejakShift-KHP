@@ -70,7 +70,7 @@ Seluruh data seed berlabel **DATA CONTOH** (nama fiktif). CSV contoh: `docs/data
 ## rules
 | Kolom | Tipe | Deskripsi |
 |---|---|---|
-| key | text | Nama aturan (lihat `ASUMSI.md`) |
+| key | text | Nama aturan (lihat `ATURAN.md`) |
 | value | jsonb | Nilai |
 | updated_at, updated_by | timestamptz, uuid | Jejak perubahan |
 

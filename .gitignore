@@ -1,8 +1,31 @@
+# Dependensi & hasil build
 node_modules/
 dist/
+coverage/
+
+# Rahasia: semua .env tidak di-commit, kecuali contohnya
 .env
 .env.*
 !.env.example
-coverage/
+
+# Vercel CLI
+.vercel/
+
+# Sertifikat & kunci (mis. CA Supabase)
+*.crt
+*.pem
+*.key
+
+# Ekspor/backup database
+*.sql.gz
+*.dump
+backup*/
+
+# Log & berkas sistem/editor
 *.log
+npm-debug.log*
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

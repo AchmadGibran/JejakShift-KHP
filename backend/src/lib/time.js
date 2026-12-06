@@ -1,3 +1,5 @@
+'use strict';
+
 // Waktu disimpan UTC; logika kalender & tampilan memakai WITA (UTC+8, tanpa DST).
 const WITA_MS = 8 * 3600 * 1000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -50,6 +52,17 @@ const shiftBounds = (workDate, shift) => {
 };
 
 module.exports = {
-  witaDate, witaMonth, formatWitaTime, parseHM, witaToUtc, addDays, isValidDate, isMonth,
-  monthRange, daysOfMonth, addMonths, weekday, shiftBounds,
+  witaDate,
+  witaMonth,
+  formatWitaTime,
+  parseHM,
+  witaToUtc,
+  addDays,
+  isValidDate,
+  isMonth,
+  monthRange,
+  daysOfMonth,
+  addMonths,
+  weekday,
+  shiftBounds,
 };

@@ -1,5 +1,7 @@
-// Nilai awal aturan. late_tolerance_min, late_step_min, late_step_fine, rejected_leave_penalty
-// sudah disetujui owner; sisanya ASUMSI tim (lihat docs/ASUMSI.md) dan dapat diubah di Pengaturan.
+'use strict';
+
+// Nilai awal aturan, seluruhnya sudah disetujui owner (docs/ATURAN.md). Owner dapat mengubahnya di menu
+// Pengaturan Aturan tanpa mengubah kode. Koordinat kedai diisi owner lewat peta di menu yang sama.
 // Rumus tetap (bukan opsi): denda telat = ceil((telat - toleransi) / kelipatan) x denda;
 // alpa = potong 1 hari gaji + denda alpa; izin/sakit disetujui = potong 1 hari gaji tanpa denda.
 module.exports = {

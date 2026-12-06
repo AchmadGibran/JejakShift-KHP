@@ -2,7 +2,7 @@
 
 /**
  * Mesin potongan gaji. Fungsi murni: tanpa akses DB maupun jam sistem.
- * Aturan bisnis (docs/ASUMSI.md):
+ * Aturan bisnis (docs/ATURAN.md):
  * - Telat <= toleransi: 0. Telat > toleransi: ceil((telat - toleransi) / kelipatan) x denda.
  * - Telat >= `late_absent_min` (termasuk toleransi) = ALPA.
  * - Alpa = potong 1 hari gaji + `rejected_leave_penalty`. Izin ditolak, presensi ditandai tidak valid = alpa.
@@ -17,7 +17,9 @@ const covers = (request, date) => request.startDate <= date && date <= request.e
 /** Denda keterlambatan untuk `lateMinutes` (bilangan bulat, dibulatkan ke bawah dari detik). */
 function lateFine(lateMinutes, rules = DEFAULTS) {
   if (lateMinutes <= rules.late_tolerance_min) return 0;
-  return Math.ceil((lateMinutes - rules.late_tolerance_min) / rules.late_step_min) * rules.late_step_fine;
+  return (
+    Math.ceil((lateMinutes - rules.late_tolerance_min) / rules.late_step_min) * rules.late_step_fine
+  );
 }
 
 function emptyResult(month, dailyWage) {
@@ -53,6 +55,8 @@ function emptyResult(month, dailyWage) {
     kasbonItems: [],
     shortfall: 0,
     warning: null,
+    overLegalCap: false,
+    legalCapNote: null,
   };
 }
 
@@ -82,7 +86,11 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
   if (!scheduled.length && !attendance.size && !kasbonTotal) return emptyResult(month, dailyWage);
 
   const absenceRate = dailyWage;
-  const kasbonItems = (input.kasbon || []).map((k) => ({ amount: k.amount, reason: k.reason || '', date: k.date || null }));
+  const kasbonItems = (input.kasbon || []).map((k) => ({
+    amount: k.amount,
+    reason: k.reason || '',
+    date: k.date || null,
+  }));
   const summary = { ...emptyResult(month, dailyWage).summary, scheduledDays: scheduled.length };
   const totals = { lateFines: 0, absenceDeductions: 0, absencePenalties: 0, kasbon: kasbonTotal };
 
@@ -120,7 +128,10 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
         totals.absencePenalties += day.penalty;
       };
       if (present.invalid) markAbsent('Presensi ditandai tidak valid oleh owner');
-      else if (present.lateMinutes >= rules.late_absent_min) markAbsent(`Terlambat ${present.lateMinutes} menit (batas ${rules.late_absent_min} menit) dicatat alpa`);
+      else if (present.lateMinutes >= rules.late_absent_min)
+        markAbsent(
+          `Terlambat ${present.lateMinutes} menit (batas ${rules.late_absent_min} menit) dicatat alpa`,
+        );
       else if (present.lateMinutes > rules.late_tolerance_min) {
         day.status = 'terlambat';
         summary.late += 1;
@@ -175,6 +186,13 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
   const earnedPay = dailyWage * earnedDays;
   const accrued = earnedPay - totals.lateFines - totals.absencePenalties - totals.kasbon;
 
+  // PP 36/2021 Pasal 65: pemotongan upah (denda + uang muka/kasbon) paling banyak 50% dari upah yang dibayarkan.
+  // Potongan hari tidak masuk bukan pemotongan (upahnya memang tidak timbul), jadi tidak ikut dihitung.
+  // Hanya PERINGATAN untuk owner; angka gaji tidak diubah otomatis.
+  const wageDue = grossPay - totals.absenceDeductions;
+  const wageCuts = totals.lateFines + totals.absencePenalties + totals.kasbon;
+  const overLegalCap = wageDue > 0 && wageCuts > wageDue / 2;
+
   return {
     month,
     hasData: true,
@@ -191,6 +209,10 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
     kasbonItems,
     shortfall: exceeds ? totalDeductions - grossPay : 0,
     warning: exceeds ? 'Potongan melebihi gaji.' : null,
+    overLegalCap,
+    legalCapNote: overLegalCap
+      ? 'Denda + kasbon melebihi 50% upah bulan ini (batas pemotongan upah PP 36/2021 Pasal 65). Pertimbangkan memotong sisanya bulan berikutnya.'
+      : null,
   };
 }
 
