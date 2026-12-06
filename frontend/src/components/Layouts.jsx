@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import { BookOpen, CalendarDays, ClipboardCheck, FileText, Home, KeyRound, LayoutDashboard, LogOut, Menu, Receipt, Settings, ShieldAlert, Users, X, History, HelpCircle, Wallet } from 'lucide-react';
 import { useAuth, useMeta } from '../lib/contexts';
 import ChatWidget from './ChatWidget';
@@ -40,11 +40,12 @@ function Header({ left, brand }) {
 const EMP_NAV = [['/app', 'Beranda', Home, true], ['/app/riwayat', 'Riwayat', History], ['/app/pengajuan', 'Pengajuan', FileText], ['/app/slip', 'Slip', Receipt], ['/app/panduan', 'Bantuan', HelpCircle]];
 
 export function EmployeeLayout() {
+  const isGuide = useMatch('/app/panduan');
   return (
     <div className="min-h-screen bg-wash pb-24">
       <DemoBanner />
       <Header brand={<Brand />} />
-      <main className="mx-auto max-w-xl p-4"><Outlet /></main>
+      <main className={cx('mx-auto p-4', isGuide ? 'w-full sm:px-6' : 'max-w-xl')}><Outlet /></main>
       <nav aria-label="Navigasi utama" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-chrome">
         <ul className="mx-auto flex max-w-xl">
           {EMP_NAV.map(([to, label, Icon, end]) => (
@@ -100,6 +101,7 @@ function SideContent({ onNavigate }) {
 export function OwnerLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const isGuide = useMatch('/owner/panduan');
   return (
     <div className="min-h-screen bg-wash md:flex" key={pathname.startsWith('/owner') ? 'o' : 'x'}>
       <aside className="no-print hidden w-64 shrink-0 bg-chrome md:block">
@@ -117,7 +119,7 @@ export function OwnerLayout() {
       <div className="min-w-0 flex-1">
         <DemoBanner />
         <Header brand={<span className="font-display text-lg font-medium">Panel Owner</span>} left={<button onClick={() => setOpen(true)} aria-label="Buka menu" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-wash md:hidden"><Menu className="h-5 w-5" /></button>} />
-        <main className="max-w-[88rem] p-4 sm:p-6"><Outlet /></main>
+        <main className={cx('p-4 sm:p-6', !isGuide && 'max-w-[88rem]')}><Outlet /></main>
       </div>
       <ChatWidget />
     </div>
