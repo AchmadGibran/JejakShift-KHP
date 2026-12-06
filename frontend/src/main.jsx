@@ -12,13 +12,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ToastProvider>
         <ThemeProvider>
-        <ConfirmProvider>
-          <MetaProvider>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
-          </MetaProvider>
-        </ConfirmProvider>
+          <ConfirmProvider>
+            <MetaProvider>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </MetaProvider>
+          </ConfirmProvider>
         </ThemeProvider>
       </ToastProvider>
     </BrowserRouter>

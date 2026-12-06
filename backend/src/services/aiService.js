@@ -1,3 +1,5 @@
+'use strict';
+
 // Penandaan presensi mencurigakan. Heuristik — BUKAN deteksi fake GPS yang pasti.
 const config = require('../config');
 const { haversineKm } = require('../lib/geo');
@@ -12,9 +14,14 @@ function analyzeStub(req, opts = {}) {
     const km = haversineKm(p.lat, p.lng, req.lat, req.lng);
     if (hours > 0 && km > 0.5 && km / hours > 120) reasons.push('IMPOSSIBLE_SPEED');
   }
-  if (Math.abs(new Date(req.checkInAt) - new Date(req.shiftStart)) > 3 * 3600000) reasons.push('UNUSUAL_TIME');
+  if (Math.abs(new Date(req.checkInAt) - new Date(req.shiftStart)) > 3 * 3600000)
+    reasons.push('UNUSUAL_TIME');
   const g = opts.geofence;
-  if (g?.enabled && req.lat != null && haversineKm(g.lat, g.lng, req.lat, req.lng) * 1000 > g.radiusM) {
+  if (
+    g?.enabled &&
+    req.lat != null &&
+    haversineKm(g.lat, g.lng, req.lat, req.lng) * 1000 > g.radiusM
+  ) {
     reasons.push('OUTSIDE_GEOFENCE');
   }
   return {
@@ -31,7 +38,10 @@ async function post(url, body, ms) {
   const timer = setTimeout(() => ctl.abort(), ms);
   try {
     const res = await fetch(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal,
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
     });
     return res;
   } finally {
@@ -40,10 +50,10 @@ async function post(url, body, ms) {
 }
 
 async function analyzeRemote(req) {
-  const url = `${config.aiServiceUrl}/v1/attendance/anomaly`;
+  const url = `${config.ai.serviceUrl}/v1/attendance/anomaly`;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const res = await post(url, req, config.aiTimeoutMs);
+      const res = await post(url, req, config.ai.timeoutMs);
       if (res.status === 422) throw new Error('INVALID_INPUT');
       if (res.ok) return await res.json();
       // 5xx: coba sekali lagi
@@ -57,19 +67,23 @@ async function analyzeRemote(req) {
 /** Selalu mengembalikan {status, result?, message?}; tidak pernah melempar (presensi tidak boleh gagal). */
 async function analyze(req, opts) {
   try {
-    const result = config.aiMode === 'remote' ? await analyzeRemote(req) : analyzeStub(req, opts);
+    const result = config.ai.mode === 'remote' ? await analyzeRemote(req) : analyzeStub(req, opts);
     return { status: 'ok', result };
   } catch {
-    return { status: 'unavailable', message: 'Presensi tersimpan, tetapi belum dianalisis (layanan analisis sedang tidak tersedia).' };
+    return {
+      status: 'unavailable',
+      message:
+        'Presensi tersimpan, tetapi belum dianalisis (layanan analisis sedang tidak tersedia).',
+    };
   }
 }
 
 async function health() {
-  if (config.aiMode !== 'remote') return 'stub';
+  if (config.ai.mode !== 'remote') return 'stub';
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 2000);
-    const res = await fetch(`${config.aiServiceUrl}/health`, { signal: ctl.signal });
+    const res = await fetch(`${config.ai.serviceUrl}/health`, { signal: ctl.signal });
     clearTimeout(t);
     return res.ok ? 'up' : 'down';
   } catch {

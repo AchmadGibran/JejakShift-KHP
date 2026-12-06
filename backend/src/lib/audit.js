@@ -1,3 +1,5 @@
+'use strict';
+
 const { query } = require('../db/pool');
 const logAudit = (client, userId, action, entity, entityId, detail) =>
   (client || { query }).query(

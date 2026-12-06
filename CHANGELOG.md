@@ -1,5 +1,33 @@
 # Catatan perubahan
 
+## v4 — Supabase + Vercel, pengerasan keamanan, desain ulang
+**Deploy & database**
+- `feat(db)`: dukungan Supabase: TLS dengan verifikasi CA (`DATABASE_CA_CERT`), ukuran pool menyesuaikan serverless, migrasi per berkas dalam transaksi + kunci advisory.
+- `feat(db)`: migrasi `006_security_hardening.sql`: RLS di semua tabel + cabut akses `anon`/`authenticated` (Data API Supabase tertutup), `users.password_changed_at`, tabel `rate_limits`, indeks kueri bulanan.
+- `chore(deploy)`: Vercel untuk frontend (`frontend/vercel.json`: rewrite `/api`, CSP ditegakkan, HSTS) dan backend (`backend/vercel.json`, region `sin1`). Render/Netlify dihapus. Docker: nginx meneruskan `/api` ke backend.
+
+**Keamanan**
+- `feat(auth)!`: sesi pindah dari `localStorage` ke cookie `httpOnly` + `SameSite=Strict`; header `X-Requested-With` wajib untuk perubahan data via cookie (CSRF); `POST /auth/logout`.
+- `feat(auth)`: ganti sandi (sendiri atau oleh owner) mengakhiri semua sesi lama.
+- `feat(security)`: rate limit disimpan di PostgreSQL di produksi; limiter global per sesi.
+- `fix(payroll)`: semua jalur yang mengubah bulan terkunci ditolak `MONTH_LOCKED` (keputusan izin/sakit, jadwal per sel, pengajuan izin/sakit); kunci gaji hanya untuk bulan yang sudah berakhir.
+- `fix(requests)`: pengajuan kasbon serentak tidak bisa melewati batas (kunci per karyawan); username kembar bersamaan tidak lagi galat 500.
+- `fix(chatbot)`: model bawaan `gemini-3.5-flash` (`gemini-2.0-flash` sudah dimatikan Google); FAQ tidak lagi menyebut presensi boleh tanpa lokasi.
+
+**Aturan**
+- `docs`: seluruh aturan berstatus disetujui owner (`docs/ATURAN.md` menggantikan `ASUMSI.md`); label "Asumsi tim" dihapus dari Pengaturan Aturan.
+- `feat(payroll)`: peringatan bila denda + kasbon > 50% upah (PP 36/2021 Pasal 65); angka tidak diubah otomatis.
+- `docs`: `ANALISIS.md` (kelayakan jangka panjang, risiko hukum, audit keamanan), `DEPLOY.md`.
+
+**UI/UX**
+- `feat(ui)`: unsur khas ubin hitam-putih; Beranda karyawan baru (jam, shift + status dalam satu kartu); owner punya navigasi bawah di ponsel dengan lencana jumlah pengajuan; tabel menjadi kartu di layar kecil; presensi dikelompokkan per tanggal; menu akun; pemilih bulan dengan tombol sebelum/berikut; ikon aplikasi & manifest.
+- `fix(ui)`: teks yang salah (izin/sakit disetujui "tanpa potongan" → potong 1 hari tanpa denda); info ganda dihapus (catatan DATA CONTOH berulang, hint jadwal dobel, ringkasan ganda); slip hanya menampilkan potongan yang ada dan hari yang sudah berlangsung; panduan karyawan hanya menampilkan bab karyawan.
+
+**Struktur kode**
+- `refactor(backend)`: controller tipis; seluruh SQL dan aturan bisnis di `services/` (baru: `authService`, `employeeService`, `requestService`, `scheduleService`, `shiftService`, `reportService`); konfigurasi dikelompokkan (`config.db`, `config.auth`, `config.ai`, `config.chatbot`); seluruh berkas diformat Prettier.
+- `chore`: `docs/PANDUAN.md` satu sumber, disalin oleh `npm run sync:guide` (dicek di CI).
+- `test`: `tests/security.test.js` (cookie + CSRF, sesi setelah ganti sandi, SSL Supabase, kunci gaji) dan tes batas 50%.
+
 ## v3 — aturan gaji disederhanakan, lokasi wajib, peta radius, keamanan
 - `feat(payroll)!`: izin/sakit disetujui dipotong 1 hari gaji tanpa denda; izin ditolak = alpa (1 hari + denda). Opsi `approved_*_deduct`, `absence_deduction_mode`, `absence_fixed_amount`, `late_calc_mode` dihapus (rumus tetap).
 - `feat(payroll)!`: telat ≥ 60 menit (`late_absent_min`) dicatat alpa. Presensi ditandai "Tidak valid" oleh owner = alpa.

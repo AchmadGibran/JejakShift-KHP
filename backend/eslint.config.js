@@ -12,7 +12,10 @@ module.exports = [
       globals: { ...globals.node, ...globals.jest },
     },
     rules: {
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_|^next$', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
+      'no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_|^next$', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
       // `x != null` sengaja dipakai untuk memeriksa null sekaligus undefined (nilai kolom DB/JSON opsional).
       eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-console': 'off',

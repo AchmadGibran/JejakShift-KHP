@@ -13,6 +13,8 @@ export function useAsync(fn) {
       (e) => id === seq.current && setState({ data: null, error: errorMessage(e), loading: false }),
     );
   }, [fn]);
-  useEffect(() => { run(); }, [run]);
+  useEffect(() => {
+    run();
+  }, [run]);
   return { ...state, reload: run };
 }

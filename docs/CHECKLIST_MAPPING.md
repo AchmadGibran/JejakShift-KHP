@@ -10,7 +10,7 @@ Status: **Terpenuhi** = ada dan terbukti berjalan/teruji; **Sebagian** = kode ad
 | Hasil sesuai aksi/input pengguna | Sebagian | Menu Beranda, Pengajuan, Konfirmasi, Gaji | Uji integrasi dengan PostgreSQL belum |
 | Tanda jelas berhasil/gagal/diproses | Sebagian | `components/ui.jsx` (Button loading, toast, Alert, ErrorState) | Belum dicoba di semua layar |
 | Mudah dipakai UMKM dengan panduan jelas | Sebagian | `docs/PANDUAN.md`, halaman Panduan, chatbot | Belum diuji ke pengguna |
-| Dapat diakses publik lewat browser termasuk ponsel | Belum | `render.yaml`, `frontend/netlify.toml` | Deploy belum dilakukan; tampilan responsif belum dicek di perangkat |
+| Dapat diakses publik lewat browser termasuk ponsel | Belum | `frontend/vercel.json`, `backend/vercel.json`, `docs/DEPLOY.md`; tata letak ponsel (navigasi bawah, kartu) | Deploy ke Vercel belum dilakukan; tampilan 390 px sudah dicek di pratinjau, belum di ponsel nyata |
 
 ## Side Quest
 | Item | Status | Lokasi bukti | Catatan kekurangan |
@@ -23,7 +23,7 @@ Status: **Terpenuhi** = ada dan terbukti berjalan/teruji; **Sebagian** = kode ad
 | Validasi Joi | Terpenuhi | `validators/schemas.js`, `middleware/validate.js`; `tests/api.test.js` lulus (Jest + Supertest asli) | Uji validasi dengan DB asli (alur setuju/tolak) belum |
 | Kegagalan aplikasi/layanan AI/DS ditangani pesan jelas | Sebagian | `middleware/error.js`, `aiService.js`, `chatbotService.js` | Kegagalan chatbot teruji (tiruan); layanan AI remote belum |
 | Mockup sebelum pengembangan | Sebagian | `docs/mockup/index.html` (6 layar sesuai `04`) | Dibuat bersamaan dengan kode, bukan sebelum |
-| Antarmuka responsif dengan keputusan desain jelas | Sebagian | `docs/DESAIN.md`, Tailwind responsif | Belum diuji di perangkat nyata |
+| Antarmuka responsif dengan keputusan desain jelas | Sebagian | `docs/DESAIN.md` (ubin hitam-putih, navigasi bawah owner, tabel → kartu) | Dicek di pratinjau 390/1280 px; belum di perangkat nyata |
 | Git: commit bermakna, Conventional Commits | Belum | `CHANGELOG.md` (usulan pesan commit) | Riwayat commit dibuat tim di repo mereka |
-| Kontrak API/format data disepakati lebih dulu | Terpenuhi | Handoff `03`, `docs/API.md`, `docs/kamus_data.md` | Penambahan di luar kontrak dicatat di `ASUMSI.md` |
-| Deploy free tier | Belum | `render.yaml`, `netlify.toml` | Belum dilakukan |
+| Kontrak API/format data disepakati lebih dulu | Terpenuhi | Handoff `03`, `docs/API.md`, `docs/kamus_data.md` | Penambahan di luar kontrak dicatat di `ATURAN.md` dan `PERUBAHAN_DARI_PROJECT_PLAN.md` |
+| Deploy free tier | Belum | Vercel + Supabase (`docs/DEPLOY.md`) | Belum dilakukan |
