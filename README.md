@@ -62,3 +62,38 @@ DATA CONTOH dibuat tim (5 karyawan fiktif, 3 bulan, PRNG tetap) oleh `backend/se
 
 ## Batasan
 Belum ada lembur, cicilan kasbon, aplikasi native, mode offline, integrasi POS, atau transfer gaji. Penandaan presensi bersifat heuristik, bukan deteksi fake GPS pasti. Catatan risiko dan saran jangka panjang: [`docs/ANALISIS.md`](docs/ANALISIS.md). Perubahan terhadap Project Plan: [`docs/PERUBAHAN_DARI_PROJECT_PLAN.md`](docs/PERUBAHAN_DARI_PROJECT_PLAN.md).
+
+## Layanan AI & Pemodelan (Path AE)
+
+### Permasalahan yang Diselesaikan
+1. **Penandaan Anomali GPS & Indikasi Fake GPS (Heuristik):** Mendeteksi pola lokasi yang tidak wajar saat presensi masuk (akurasi GPS terlalu buruk atau terlalu konstan, lokasi di luar radius kedai, perpindahan koordinat terlalu cepat, dan koordinat identik berulang) sebagai peringatan awal bagi owner. Penandaan ini bersifat **heuristik** untuk membantu tinjauan owner, bukan deteksi *fake GPS* mutlak.
+2. **Chatbot Panduan Aplikasi:** Menjawab pertanyaan karyawan dan owner seputar cara penggunaan aplikasi berdasarkan `docs/PANDUAN.md`, serta menolak pertanyaan di luar konteks usaha dengan sopan.
+
+### Sumber Data, API, & Library
+* **Dataset:** 235 baris data contoh dari `docs/data_contoh/presensi.csv` (5 karyawan, 3 bulan; pusat kedai di `(0.133718, 117.475282)`) digabung dengan 60 baris data sintetis berlabel pola *fake GPS* (`IMPOSSIBLE_SPEED`, `STATIC_FAKE_GPS`, `OUTSIDE_GEOFENCE`), total **295 baris** (`227` wajar, `68` anomali GPS).
+* **Library & Framework:** `fastapi`, `uvicorn`, `pydantic`, `scikit-learn`, `pandas`, `numpy`, `joblib`, `matplotlib`.
+* **API Generatif:** Google Gemini API (*free tier*), diakses melalui backend Express (`backend/src/services/chatbotService.js`) dengan cadangan FAQ statis.
+
+### Preprocessing & Penanganan Ketidakseimbangan Data
+* **Ekstraksi Fitur GPS (`5 fitur`):** `in_accuracy_m`, `distance_from_kedai_m` (jarak Haversine ke titik kedai), `distance_from_prev_km`, `speed_kmh` (kecepatan perpindahan antar-presensi), dan `is_exact_same_coord` (penanda koordinat persis sama hingga 6 desimal).
+* **Pembagian Data & Penanganan Kelas:** Data dibagi **75% latih : 25% uji** dengan `stratify=y` untuk mencegah kebocoran data. Ketidakseimbangan kelas ditangani menggunakan parameter `class_weight="balanced"` dan penskalaan fitur `StandardScaler` pada *pipeline* model linear/unsupervised.
+
+### Perbandingan Model Deteksi Anomali GPS (Data Uji)
+| Model / Konfigurasi | Precision | Recall | F1-Score | Catatan |
+| :--- | :---: | :---: | :---: | :--- |
+| **RandomForest (`class_weight="balanced"`)** | **0.895** | **1.000** | **0.944** | **Dipilih — F1 tertinggi, menangkap 100% anomali pada data uji** |
+| LogisticRegression (`class_weight="balanced"`) | 1.000 | 0.765 | 0.867 | Akurat di kasus ekstrem, namun kurang menangkap pola non-linear |
+| IsolationForest (`contamination=0.2`) | 0.867 | 0.765 | 0.812 | *Unsupervised* pembanding tanpa label |
+
+**Alasan pemilihan model terbaik:** `RandomForest (balanced)` dipilih untuk `ai-service/model_gps.joblib` karena pola anomali GPS bersifat non-linear (akurasi dapat mencurigakan baik saat terlalu besar `> 100 m` maupun saat terlalu kecil/konstan `<= 1 m`, ditambah kombinasi jarak kedai dan kecepatan perpindahan), sehingga menghasilkan Recall `1.000` dan F1-Score tertinggi `0.944`.
+
+### Visualisasi Analisis Model
+[ai-service/charts/1_distribusi_kelas_gps.png]
+[ai-service/charts/2_perbandingan_model_gps.png]
+[ai-service/charts/3_confusion_matrix_gps.png]
+
+### Menjalankan Layanan AI (FastAPI) Secara Lokal
+```bash
+cd ai-service
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
