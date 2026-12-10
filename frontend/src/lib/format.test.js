@@ -1,4 +1,12 @@
-import { addMonths, dateLabel, monthLabel, rupiah, todayWita } from './format';
+import {
+  addMonths,
+  dateLabel,
+  duration,
+  lateStatus,
+  monthLabel,
+  rupiah,
+  todayWita,
+} from './format';
 import { lateFine } from './payroll';
 
 const rules = {
@@ -28,4 +36,22 @@ describe('lateFine (pratinjau aturan)', () => {
     [59, 20000],
     [60, null],
   ])('%i menit', (m, e) => expect(lateFine(m, rules)).toBe(e));
+});
+
+describe('durasi & status telat', () => {
+  test('duration', () => {
+    expect(duration(45)).toBe('45 menit');
+    expect(duration(60)).toBe('1 jam');
+    expect(duration(170)).toBe('2 jam 50 menit');
+  });
+  test('telat >= batas alpa ditulis Alpa, bukan terlambat', () => {
+    expect(lateStatus(170, rules).label).toBe('Alpa');
+    expect(lateStatus(170, rules).detail).toBe('Masuk 2 jam 50 menit setelah shift dimulai');
+  });
+  test('telat di atas toleransi memakai format jam-menit', () =>
+    expect(lateStatus(45, { ...rules, late_absent_min: 120 }).label).toBe('Telat 45 menit'));
+  test('dalam toleransi & tepat waktu', () => {
+    expect(lateStatus(10, rules).label).toBe('Dalam toleransi');
+    expect(lateStatus(0, rules).label).toBe('Tepat waktu');
+  });
 });

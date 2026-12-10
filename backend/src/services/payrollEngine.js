@@ -4,13 +4,15 @@
  * Mesin potongan gaji. Fungsi murni: tanpa akses DB maupun jam sistem.
  * Aturan bisnis (docs/ATURAN.md):
  * - Telat <= toleransi: 0. Telat > toleransi: ceil((telat - toleransi) / kelipatan) x denda.
- * - Telat >= `late_absent_min` (termasuk toleransi) = ALPA.
+ * - Telat >= `late_absent_min` (termasuk toleransi) = ALPA. Presensi masuk ditutup tepat di batas ini,
+ *   jadi kasus ini hanya muncul dari data lama atau koreksi owner.
  * - Alpa = potong 1 hari gaji + `rejected_leave_penalty`. Izin ditolak, presensi ditandai tidak valid = alpa.
  * - Izin/sakit DISETUJUI = potong 1 hari gaji, tanpa denda (tidak masuk = tidak digaji).
  * Gaji bulan = gaji harian x jumlah hari terjadwal, sehingga seluruh angka bilangan bulat.
  * `earnedPay`/`accruedNet` = gaji sementara yang sudah menjadi hak (hanya hari hadir/terlambat sejauh ini).
  */
 const DEFAULTS = require('../lib/defaultRules');
+const { formatDuration } = require('../lib/time');
 
 const covers = (request, date) => request.startDate <= date && date <= request.endDate;
 
@@ -130,7 +132,7 @@ function calculatePayroll(input, rulesInput = DEFAULTS) {
       if (present.invalid) markAbsent('Presensi ditandai tidak valid oleh owner');
       else if (present.lateMinutes >= rules.late_absent_min)
         markAbsent(
-          `Terlambat ${present.lateMinutes} menit (batas ${rules.late_absent_min} menit) dicatat alpa`,
+          `Masuk ${formatDuration(present.lateMinutes)} setelah shift dimulai (batas ${formatDuration(rules.late_absent_min)}), dihitung alpa`,
         );
       else if (present.lateMinutes > rules.late_tolerance_min) {
         day.status = 'terlambat';

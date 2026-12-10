@@ -1,6 +1,6 @@
 import { Printer } from 'lucide-react';
 import { Badge, Button, EmptyState } from './ui';
-import { DAY_STATUS, currentMonth, monthLabel, rupiah, dateLabel } from '../lib/format';
+import { DAY_STATUS, currentMonth, dateLabel, duration, monthLabel, rupiah } from '../lib/format';
 import { useMeta } from '../lib/contexts';
 
 const Row = ({ label, value, strong, minus }) => (
@@ -8,7 +8,7 @@ const Row = ({ label, value, strong, minus }) => (
     className={`flex justify-between gap-4 py-1.5 ${strong ? 'border-t border-ink font-bold' : ''}`}
   >
     <span>{label}</span>
-    <span className="num">
+    <span className="num shrink-0 whitespace-nowrap">
       {minus && value > 0 ? '− ' : ''}
       {rupiah(value)}
     </span>
@@ -32,7 +32,12 @@ export default function Slip({ payroll, employeeName, showDays = false }) {
   return (
     <div>
       <div className="no-print mb-3 flex justify-end">
-        <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
+        <Button
+          variant="secondary"
+          icon={Printer}
+          onClick={() => window.print()}
+          className="w-full sm:w-auto"
+        >
           Cetak / simpan PDF
         </Button>
       </div>
@@ -142,17 +147,17 @@ export default function Slip({ payroll, employeeName, showDays = false }) {
           <div className="slip-scroll mt-3 overflow-x-auto rounded-lg border border-line">
             <table className="slip-days w-full min-w-[34rem] table-fixed text-left text-xs sm:min-w-0">
               <colgroup>
-                <col className="w-[26%]" />
+                <col className="w-[24%]" />
+                <col className="w-[14%]" />
                 <col className="w-[16%]" />
-                <col className="w-[12%]" />
-                <col className="w-[18%]" />
+                <col className="w-[16%]" />
                 <col />
               </colgroup>
               <thead className="bg-wash">
                 <tr>
                   <th className="p-2">Tanggal</th>
                   <th className="p-2">Status</th>
-                  <th className="p-2 text-right">Telat (mnt)</th>
+                  <th className="p-2 text-right">Telat</th>
                   <th className="p-2 text-right">Potongan</th>
                   <th className="p-2">Keterangan</th>
                 </tr>
@@ -164,7 +169,9 @@ export default function Slip({ payroll, employeeName, showDays = false }) {
                     <tr key={d.date} className="border-t border-line">
                       <td className="p-2">{dateLabel(d.date)}</td>
                       <td className="p-2">{DAY_STATUS[d.status]}</td>
-                      <td className="num p-2 text-right">{d.lateMinutes || '—'}</td>
+                      <td className="num p-2 text-right">
+                        {d.status === 'terlambat' && d.lateMinutes ? duration(d.lateMinutes) : '—'}
+                      </td>
                       <td className="num p-2 text-right">
                         {d.fine + d.deduction + d.penalty
                           ? rupiah(d.fine + d.deduction + d.penalty)

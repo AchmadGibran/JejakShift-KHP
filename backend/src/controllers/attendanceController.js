@@ -2,9 +2,11 @@
 
 const { handler, ok } = require('../lib/http');
 const attendance = require('../services/attendanceService');
+const { ensureDeviceId } = require('../middleware/auth');
 
 const checkIn = handler(async (req, res) => {
-  ok(res, await attendance.checkIn(req.user, req.body, req.headers['user-agent']), null, 201);
+  const device = { userAgent: req.headers['user-agent'], id: ensureDeviceId(req, res) };
+  ok(res, await attendance.checkIn(req.user, req.body, device), null, 201);
 });
 
 const checkOut = handler(async (req, res) =>

@@ -18,6 +18,7 @@ import {
   DAY_STATUS_UI,
   currentMonth,
   dateLabel,
+  duration,
   monthLabel,
   rupiah,
   timeWita,
@@ -127,7 +128,7 @@ export default function StaffDetail() {
           </Alert>
         </div>
       )}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stat.map(([l, v], i) => (
           <div
             key={l}
@@ -140,11 +141,11 @@ export default function StaffDetail() {
             <p className={cx('text-xs font-semibold', i === 7 ? 'text-paper/70' : 'text-mute')}>
               {l}
             </p>
-            <p className="num mt-0.5 text-lg font-medium sm:text-xl">{v}</p>
+            <p className="num mt-0.5 break-words text-lg font-medium xl:text-xl">{v}</p>
           </div>
         ))}
       </div>
-      <ul className="space-y-2 md:hidden">
+      <ul className="space-y-2 xl:hidden">
         {rows.map((r) => {
           const [label, tone] = UI[r.key];
           const off = r.future || data.locked;
@@ -165,7 +166,7 @@ export default function StaffDetail() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={tone}>
-                      {r.key === 'terlambat' ? `Telat ${r.p.lateMinutes} mnt` : label}
+                      {r.key === 'terlambat' ? `Telat ${duration(r.p.lateMinutes)}` : label}
                     </Badge>
                     {(r.att?.source === 'manual' || r.p?.manual) && (
                       <Badge tone="brand">Manual</Badge>
@@ -217,7 +218,7 @@ export default function StaffDetail() {
           </div>
         </li>
       </ul>
-      <Card className="hidden overflow-x-auto !p-0 md:block">
+      <Card className="hidden overflow-x-auto !p-0 xl:block">
         <table className="w-full min-w-[62rem] text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-wash/60">
@@ -310,7 +311,7 @@ export default function StaffDetail() {
                           ))}
                         </select>
                         {r.key === 'terlambat' && (
-                          <Badge tone="warn">Terlambat {r.p.lateMinutes} mnt</Badge>
+                          <Badge tone="warn">Telat {duration(r.p.lateMinutes)}</Badge>
                         )}
                         {(r.att?.source === 'manual' || r.p?.manual) && (
                           <Badge tone="brand">Manual</Badge>

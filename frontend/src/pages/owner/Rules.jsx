@@ -31,9 +31,9 @@ const NUM = [
   ['late_step_fine', 'Denda per kelipatan', 'Rp', null],
   [
     'late_absent_min',
-    'Telat dihitung alpa mulai',
+    'Batas terlambat jadi alpa',
     'menit',
-    'Dihitung dari jam mulai shift (sudah termasuk toleransi).',
+    'Dihitung dari jam mulai shift. Lewat batas ini presensi masuk ditutup dan hari itu alpa.',
   ],
   [
     'rejected_leave_penalty',

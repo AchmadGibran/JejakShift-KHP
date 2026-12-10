@@ -6,7 +6,17 @@ import ShiftRuler, { clockToMin } from '../../components/ShiftRuler';
 import { useAuth, useToast } from '../../lib/contexts';
 import { useAsync } from '../../lib/hooks';
 import { errorMessage, get, send } from '../../lib/api';
-import { clockWita, currentMonth, dateLabel, rupiah, timeWita, todayWita } from '../../lib/format';
+import {
+  addMonths,
+  clockWita,
+  currentMonth,
+  dateLabel,
+  duration,
+  lateStatus,
+  rupiah,
+  timeWita,
+  todayWita,
+} from '../../lib/format';
 
 // Lokasi WAJIB: tanpa koordinat, jarak ke kedai tidak dapat diperiksa dan server menolak presensi.
 function getPosition() {
@@ -33,7 +43,7 @@ function getPosition() {
   });
 }
 
-/** Penjelasan mengapa tombol presensi belum/tidak bisa ditekan. */
+/** Penjelasan singkat mengapa tombol presensi belum/tidak bisa ditekan. */
 function reasonText(data) {
   const att = data.attendance;
   if (att && !att.checkOutAt && !data.canCheckOut)
@@ -45,6 +55,8 @@ function reasonText(data) {
       return data.window
         ? `Presensi masuk dibuka pukul ${timeWita(data.window.opensAt)} WITA.`
         : 'Presensi masuk belum dibuka.';
+    case 'CHECKIN_CLOSED':
+      return '';
     case 'SHIFT_ENDED':
       return 'Shift ini sudah selesai. Jika lupa presensi, hubungi owner.';
     case 'OUTSIDE_CHECKIN_WINDOW':
@@ -54,13 +66,48 @@ function reasonText(data) {
   }
 }
 
-function attendanceBadge(att, lateAbsentMin, toleranceMin) {
-  if (att.lateMinutes >= lateAbsentMin)
-    return <Badge tone="danger">Terlambat {att.lateMinutes} menit, dihitung alpa</Badge>;
-  if (att.lateMinutes > toleranceMin)
-    return <Badge tone="warn">Terlambat {att.lateMinutes} menit</Badge>;
-  if (att.lateMinutes > 0) return <Badge tone="success">Masih dalam toleransi</Badge>;
-  return <Badge tone="success">Tepat waktu</Badge>;
+function attendanceBadge(att, rules) {
+  const st = lateStatus(att.lateMinutes, rules);
+  return <Badge tone={st.tone}>{st.label}</Badge>;
+}
+
+/** Hari libur: tampilkan langsung jadwal berikutnya agar karyawan tidak perlu mencarinya. */
+function NextShift() {
+  const load = useCallback(async () => {
+    const today = todayWita();
+    const months = [currentMonth(), addMonths(currentMonth(), 1)];
+    const [shifts, ...lists] = await Promise.all([
+      get('/shifts'),
+      ...months.map((month) => get('/schedules', { month })),
+    ]);
+    const next = lists
+      .flatMap((r) => r.data)
+      .filter((s) => s.date > today)
+      .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    const shift = next && shifts.data.find((s) => s.id === next.shiftId);
+    return next ? { ...next, hours: shift ? `${shift.startTime}–${shift.endTime}` : '' } : null;
+  }, []);
+  const { data } = useAsync(load);
+  return (
+    <div>
+      <p className="font-medium">Hari ini kamu tidak dijadwalkan.</p>
+      {data && (
+        <p className="mt-1 text-sm text-mute">
+          Shift berikutnya:{' '}
+          <span className="font-semibold text-ink">
+            {dateLabel(data.date)}, {data.shiftName}
+          </span>{' '}
+          <span className="num">{data.hours}</span>
+        </p>
+      )}
+      <Link
+        to="/app/riwayat?tab=jadwal"
+        className="mt-2 inline-block text-sm font-semibold text-info hover:underline"
+      >
+        Lihat semua jadwal
+      </Link>
+    </div>
+  );
 }
 
 function MonthSummary() {
@@ -96,10 +143,10 @@ function MonthSummary() {
         ))}
       </dl>
       <div className="mt-4 flex items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">Gaji yang sudah jadi hakmu</p>
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Gaji sementara</p>
           <p className="text-xs text-mute">
-            {present} hari × {rupiah(data.dailyWage)}, dikurangi denda dan kasbon
+            {present} hari × {rupiah(data.dailyWage)} − denda &amp; kasbon
           </p>
         </div>
         <p className="numeral shrink-0 text-2xl">{rupiah(data.accruedNet ?? 0)}</p>
@@ -142,12 +189,9 @@ export default function Home() {
       if (kind === 'check-in') {
         const late = result.lateMinutes;
         const at = timeWita(result.attendance.checkInAt);
-        if (late >= data.lateAbsentMin)
-          toast.error(
-            `Masuk tercatat ${at} WITA, tetapi terlambat ${late} menit sehingga dihitung alpa.`,
-          );
-        else
-          toast.success(`Masuk tercatat ${at} WITA${late > 0 ? `, terlambat ${late} menit` : ''}.`);
+        toast.success(
+          `Masuk tercatat ${at} WITA${late > data.lateToleranceMin ? `, terlambat ${duration(late)}` : ''}.`,
+        );
         if (result.ai.status === 'unavailable') toast.info(result.ai.message);
       } else {
         toast.success(`Keluar tercatat ${timeWita(result.checkOutAt)} WITA. Terima kasih!`);
@@ -176,6 +220,8 @@ export default function Home() {
       ? reasonText(data)
       : '';
   const firstName = user.name.split(' ')[0];
+  const rules = { late_tolerance_min: data.lateToleranceMin, late_absent_min: data.lateAbsentMin };
+  const closed = data.reason === 'CHECKIN_CLOSED' && !att;
 
   return (
     <div className="space-y-4">
@@ -223,19 +269,27 @@ export default function Home() {
                   <p className="text-xs text-mute">Keluar</p>
                   <p className="num text-xl font-semibold">{timeWita(att.checkOutAt)}</p>
                 </div>
-                {attendanceBadge(att, data.lateAbsentMin, data.lateToleranceMin)}
+                {attendanceBadge(att, rules)}
               </div>
             )}
           </>
         ) : (
-          <p className="font-medium">
-            Hari ini kamu tidak dijadwalkan. Cek jadwal di menu Riwayat.
-          </p>
+          <NextShift />
         )}
       </Card>
 
       {formErr && <Alert>{formErr}</Alert>}
-      {!finished && !checkoutClosed && data.shift && (
+      {closed && (
+        <Card className="border-danger/40 bg-danger-soft text-center">
+          <p className="font-display text-xl font-medium text-danger">Presensi masuk ditutup</p>
+          <p className="mt-1 text-sm text-ink">
+            Batas masuk shift ini pukul {timeWita(data.window.closesAt)} WITA. Datang{' '}
+            {duration(data.lateAbsentMin)} atau lebih setelah shift dimulai dihitung alpa.
+          </p>
+          <p className="mt-2 text-sm text-mute">Ada alasan? Hubungi owner untuk koreksi.</p>
+        </Card>
+      )}
+      {!finished && !checkoutClosed && !closed && data.shift && (
         <Button
           variant="primary"
           loading={busy}

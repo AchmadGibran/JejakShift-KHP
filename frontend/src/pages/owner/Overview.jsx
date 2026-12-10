@@ -19,6 +19,7 @@ import {
   clockWita,
   currentMonth,
   dateLabel,
+  duration,
   monthLabel,
   rupiah,
   timeWita,
@@ -98,16 +99,26 @@ function phase(shift, nowMin) {
   return (crosses ? nowMin < s && nowMin >= e : nowMin < s) ? 'belum' : 'lewat';
 }
 
-function TodayPanel({ employees, attendance, schedules, shifts, today, tolerance }) {
+/** Menit sejak shift dimulai (mendukung shift lewat tengah malam). */
+const sinceStart = (shift, nowMin) => (nowMin - clockToMin(shift.startTime) + 1440) % 1440;
+
+function TodayPanel({ employees, attendance, schedules, shifts, today, rules, leaves }) {
   const nowMin = clockToMin(clockWita());
+  const tolerance = rules.late_tolerance_min;
   const rows = employees.map((e) => {
     const sc = schedules.find((s) => s.userId === e.id && s.date === today);
     const shift = sc && shifts.find((x) => x.id === sc.shiftId);
     const att = attendance.find((x) => x.userId === e.id && x.workDate === today);
+    const leave = leaves.find((r) => r.userId === e.id);
     let badge = <Badge>Libur</Badge>;
     if (shift) {
       const ph = phase(shift, nowMin);
-      if (att?.checkOutAt)
+      // Presensi masuk ditutup saat telat mencapai batas alpa; setelah itu tanpa presensi = alpa.
+      const closed =
+        ph === 'lewat' || (ph === 'berjalan' && sinceStart(shift, nowMin) >= rules.late_absent_min);
+      if (leave && !att)
+        badge = <Badge tone="info">{leave.type === 'sakit' ? 'Sakit' : 'Izin'}</Badge>;
+      else if (att?.checkOutAt)
         badge = (
           <Badge tone="success" dot>
             Selesai
@@ -117,7 +128,7 @@ function TodayPanel({ employees, attendance, schedules, shifts, today, tolerance
         badge =
           att.lateMinutes > tolerance ? (
             <Badge tone="warn" dot>
-              Telat {att.lateMinutes} mnt
+              Telat {duration(att.lateMinutes)}
             </Badge>
           ) : (
             <Badge tone="success" dot>
@@ -125,9 +136,15 @@ function TodayPanel({ employees, attendance, schedules, shifts, today, tolerance
             </Badge>
           );
       else if (ph === 'belum') badge = <Badge dot>Belum mulai</Badge>;
+      else if (closed)
+        badge = (
+          <Badge tone="danger" dot>
+            Alpa
+          </Badge>
+        );
       else
         badge = (
-          <Badge tone={ph === 'lewat' ? 'danger' : 'warn'} dot>
+          <Badge tone="warn" dot>
             Belum presensi
           </Badge>
         );
@@ -278,8 +295,9 @@ function PayrollPanel({ rows }) {
 export default function Overview() {
   const month = currentMonth();
   const load = useCallback(async () => {
-    const [pending, att, prev, pay, emp, sch, shifts, rules] = await Promise.all([
+    const [pending, approved, att, prev, pay, emp, sch, shifts, rules] = await Promise.all([
       get('/requests', { status: 'pending' }),
+      get('/requests', { status: 'approved' }),
       get('/attendance', { month }),
       get('/attendance', { month: addMonths(month, -1) }),
       get('/payroll', { month }),
@@ -290,6 +308,7 @@ export default function Overview() {
     ]);
     return {
       pending: pending.data,
+      approved: approved.data,
       att: att.data,
       week: [...att.data, ...prev.data],
       pay: pay.data,
@@ -355,7 +374,10 @@ export default function Overview() {
           schedules={data.sch}
           shifts={data.shifts}
           today={today}
-          tolerance={tolerance}
+          rules={data.rules}
+          leaves={data.approved.filter(
+            (r) => r.type !== 'kasbon' && r.startDate <= today && today <= r.endDate,
+          )}
         />
         <PendingPanel items={data.pending} />
       </div>

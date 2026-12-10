@@ -52,7 +52,7 @@ function NewRequest({ open, onClose, onDone }) {
     if (
       !(await confirm({
         title: 'Kirim pengajuan?',
-        message: `Pengajuan ${what} dikirim ke owner. Selama masih menunggu, pengajuan bisa dibatalkan tetapi tidak bisa diubah.`,
+        message: `Pengajuan ${what} dikirim ke owner. Selama menunggu, kamu masih bisa membatalkannya.`,
         tone: 'primary',
         confirmLabel: 'Ya, kirim',
         icon: Send,

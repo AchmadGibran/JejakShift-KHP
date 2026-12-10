@@ -18,7 +18,14 @@ import {
 import { useAsync } from '../../lib/hooks';
 import { useToast } from '../../lib/contexts';
 import { errorMessage, get, send } from '../../lib/api';
-import { AI_REASON, currentMonth, dateLabel, timeWita, todayWita } from '../../lib/format';
+import {
+  AI_REASON,
+  currentMonth,
+  dateLabel,
+  duration,
+  timeWita,
+  todayWita,
+} from '../../lib/format';
 
 const mapUrl = (a) =>
   `https://www.openstreetmap.org/?mlat=${a.inLat}&mlon=${a.inLng}#map=18/${a.inLat}/${a.inLng}`;
@@ -34,7 +41,7 @@ const correctionUrl = (a) =>
 /** Status penandaan dan keputusan owner atas satu presensi. */
 function ReviewState({ a, absentMin }) {
   if (a.source === 'manual') return <Badge tone="brand">Dikoreksi owner</Badge>;
-  if (a.lateMinutes >= absentMin) return <Badge tone="danger">Dihitung alpa (telat)</Badge>;
+  if (a.lateMinutes >= absentMin) return <Badge tone="danger">Alpa</Badge>;
   if (a.ownerReview)
     return (
       <Badge tone={a.ownerReview === 'valid' ? 'success' : 'danger'}>
@@ -179,7 +186,7 @@ export default function Attendance() {
   const late = (a) =>
     a.lateMinutes > tolerance ? (
       <span className={cx('num', a.lateMinutes >= absentMin ? 'text-danger' : 'text-warn')}>
-        {a.lateMinutes} mnt
+        {duration(a.lateMinutes)}
       </span>
     ) : (
       <span className="text-mute">—</span>
@@ -223,7 +230,7 @@ export default function Attendance() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label
           className={cx(
-            'flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition',
+            'flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition sm:w-auto',
             onlyReview ? 'border-ink bg-ink text-paper' : 'border-line bg-paper',
           )}
         >
@@ -238,8 +245,8 @@ export default function Attendance() {
         <Help title="Apa arti “Perlu ditinjau”?" className="flex-1 basis-full sm:basis-auto">
           <p>
             Presensi ditandai bila tampak janggal: akurasi GPS buruk, lokasi berpindah terlalu
-            cepat, jam jauh dari jadwal, atau di luar radius kedai. Penandaan ini perkiraan, bukan
-            bukti pasti.
+            cepat, di luar radius kedai, atau dilakukan dari perangkat berbeda. Penandaan ini
+            perkiraan, bukan bukti pasti.
           </p>
           <p>
             <strong className="text-ink">Valid</strong>: presensi diakui.{' '}
@@ -247,8 +254,8 @@ export default function Attendance() {
             ditinjau, presensi dihitung normal.
           </p>
           <p>
-            Telat {absentMin} menit atau lebih otomatis dihitung alpa, jadi tidak perlu ditinjau.
-            Salah catat jam? Pakai tombol Koreksi.
+            Presensi masuk ditutup {duration(absentMin)} setelah shift dimulai; yang tidak masuk
+            sampai batas itu dihitung alpa. Salah catat jam? Pakai tombol Koreksi.
           </p>
         </Help>
       </div>
@@ -264,8 +271,8 @@ export default function Attendance() {
         />
       ) : (
         <>
-          {/* Ponsel: dikelompokkan per tanggal agar tanggal tidak diulang di setiap kartu */}
-          <div className="space-y-4 md:hidden">
+          {/* Ponsel & tablet: dikelompokkan per tanggal agar tanggal tidak diulang di setiap kartu */}
+          <div className="space-y-4 xl:hidden">
             {groupByDate(rows).map(([date, items]) => (
               <section key={date}>
                 <h2 className="sticky top-[60px] z-10 -mx-4 bg-wash/95 px-4 py-1.5 text-sm font-semibold text-mute backdrop-blur">
@@ -284,7 +291,13 @@ export default function Attendance() {
                         <ReviewState a={a} absentMin={absentMin} />
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                        {a.lateMinutes > tolerance && <span>Telat {late(a)}</span>}
+                        {a.lateMinutes >= absentMin ? (
+                          <span className="text-danger">
+                            Masuk {duration(a.lateMinutes)} setelah shift dimulai
+                          </span>
+                        ) : (
+                          a.lateMinutes > tolerance && <span>Telat {late(a)}</span>
+                        )}
                         <Location a={a} />
                         {noCheckout(a) && <Badge tone="warn">Belum presensi keluar</Badge>}
                       </div>
@@ -309,8 +322,8 @@ export default function Attendance() {
             ))}
           </div>
 
-          {/* Desktop: tabel */}
-          <Card className="hidden overflow-x-auto !p-0 md:block">
+          {/* Laptop: tabel */}
+          <Card className="hidden overflow-x-auto !p-0 xl:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-wash/60">

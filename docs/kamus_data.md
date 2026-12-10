@@ -13,6 +13,8 @@ Seluruh data seed berlabel **DATA CONTOH** (nama fiktif). CSV contoh: `docs/data
 | daily_wage | integer | Gaji per hari kerja (Rp). Gaji bulan = `daily_wage` × jumlah hari terjadwal |
 | phone | text | Telepon (opsional) |
 | is_active | boolean | Akun aktif |
+| password_changed_at | timestamptz | Waktu sandi terakhir diganti; token yang terbit sebelumnya ditolak |
+| session_id | uuid | Sesi aktif karyawan (satu perangkat); berganti setiap login/keluar |
 | created_at | timestamptz | Waktu dibuat |
 
 ## shifts
@@ -43,6 +45,7 @@ Seluruh data seed berlabel **DATA CONTOH** (nama fiktif). CSV contoh: `docs/data
 | in_distance_m, in_radius | int, bool | Jarak ke titik kedai (m) dan status dalam radius; null bila geofence nonaktif (migrasi 005) |
 | out_lat, out_lng, out_accuracy_m | double | Saat keluar |
 | user_agent | text | Browser/perangkat |
+| device_id | text | Penanda perangkat acak (cookie) saat presensi masuk; untuk alasan `DEVICE_CHANGED` |
 | ai_status | text | `pending`, `ok`, `unavailable` (belum dianalisis) |
 | is_suspicious | boolean | Penandaan heuristik |
 | ai_score | numeric | Skor 0–1 |

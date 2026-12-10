@@ -80,6 +80,15 @@ describe('shift malam tanpa centang (23:00–07:00)', () => {
   });
 });
 
+describe('format durasi', () => {
+  test('menit, jam, jam + menit', () => {
+    expect(T.formatDuration(45)).toBe('45 menit');
+    expect(T.formatDuration(60)).toBe('1 jam');
+    expect(T.formatDuration(170)).toBe('2 jam 50 menit');
+    expect(T.formatDuration(0)).toBe('0 menit');
+  });
+});
+
 describe('stub penandaan presensi', () => {
   const base = {
     attendanceId: 'a',

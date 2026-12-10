@@ -15,6 +15,46 @@ const WELCOME = {
     'Halo! Aku asisten panduan aplikasi. Tanyakan cara presensi, pengajuan izin/sakit/kasbon, atau slip gaji.',
 };
 
+/** **tebal** menjadi <strong>; aman karena tidak memakai HTML mentah. */
+const inline = (line) =>
+  line
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        part
+      ),
+    );
+
+/** Jawaban chatbot (Markdown sederhana dari Gemini): baris "- " menjadi butir, **teks** menjadi tebal. */
+function RichText({ text }) {
+  const blocks = [];
+  for (const raw of String(text || '').split('\n')) {
+    const bullet = raw.match(/^\s*[-*•]\s+(.*)$/);
+    const last = blocks[blocks.length - 1];
+    if (bullet) {
+      if (last?.type === 'ul') last.items.push(bullet[1]);
+      else blocks.push({ type: 'ul', items: [bullet[1]] });
+    } else if (raw.trim()) blocks.push({ type: 'p', text: raw });
+  }
+  return (
+    <div className="space-y-1.5 whitespace-normal">
+      {blocks.map((b, i) =>
+        b.type === 'ul' ? (
+          <ul key={i} className="list-disc space-y-0.5 pl-4">
+            {b.items.map((item, j) => (
+              <li key={j}>{inline(item)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>{inline(b.text)}</p>
+        ),
+      )}
+    </div>
+  );
+}
+
 export default function ChatWidget({ className }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState([WELCOME]);
@@ -116,7 +156,7 @@ export default function ChatWidget({ className }) {
                         : 'bg-wash',
                   )}
                 >
-                  {m.content}
+                  {m.role === 'user' ? m.content : <RichText text={m.content} />}
                   {m.notice && <p className="mt-1 text-xs font-medium text-warn">{m.notice}</p>}
                 </div>
               </div>

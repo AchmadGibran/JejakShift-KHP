@@ -10,7 +10,7 @@ import { errorMessage, fieldErrors } from '../lib/api';
 const DEMO_ACCOUNTS = ['owner', 'raka', 'sari', 'dimas', 'nia', 'bayu'];
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, login, notice } = useAuth();
   const { demo } = useMeta();
   const [form, setForm] = useState({ username: '', password: '' });
   const [busy, setBusy] = useState(false);
@@ -53,7 +53,7 @@ export default function Login() {
             <h1 className="text-3xl font-light tracking-tight">Masuk</h1>
             <p className="mt-1 text-sm text-mute">Pakai username dan kata sandi dari owner.</p>
           </div>
-          {err.form && <Alert>{err.form}</Alert>}
+          {err.form ? <Alert>{err.form}</Alert> : notice && <Alert tone="warn">{notice}</Alert>}
           <Field label="Username" htmlFor="u" error={err.username}>
             <input
               id="u"
