@@ -18,6 +18,13 @@ class PreviousCheckIn(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
 
+class Geofence(BaseModel):
+    """Pengaturan radius kedai dari aplikasi (menu Pengaturan Aturan)."""
+    enabled: bool = True
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    radiusM: Optional[float] = None
+
 class AttendanceRequest(BaseModel):
     attendanceId: str
     employeeId: str
@@ -28,6 +35,8 @@ class AttendanceRequest(BaseModel):
     lng: Optional[float] = None
     accuracyM: Optional[float] = None
     previous: Optional[PreviousCheckIn] = None
+    # Dikirim backend. Bila kosong, dipakai titik kedai bawaan model dan radius 150 m.
+    geofence: Optional[Geofence] = None
 
 def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     r = 6371000.0
@@ -42,7 +51,16 @@ def health():
 @app.post("/v1/attendance/anomaly")
 def detect_anomaly(req: AttendanceRequest):
     acc = req.accuracyM if req.accuracyM is not None else 20.0
-    dist_kedai_m = haversine_m(KEDAI_LAT, KEDAI_LNG, req.lat, req.lng) if (req.lat is not None and req.lng is not None) else 0.0
+
+    # Radius kedai mengikuti pengaturan owner. Bila owner mematikan geofence, jarak ke kedai
+    # tidak dinilai (dianggap 0) agar presensi tidak ditandai hanya karena lokasinya jauh.
+    gf = req.geofence
+    check_radius = gf.enabled if gf else True
+    center_lat = gf.lat if gf and gf.lat is not None else KEDAI_LAT
+    center_lng = gf.lng if gf and gf.lng is not None else KEDAI_LNG
+    radius_m = gf.radiusM if gf and gf.radiusM else 150.0
+    has_coord = req.lat is not None and req.lng is not None
+    dist_kedai_m = haversine_m(center_lat, center_lng, req.lat, req.lng) if (check_radius and has_coord) else 0.0
 
     dist_prev_km, speed_kmh, same_coord = 0.0, 0.0, 0
     if req.previous and req.lat is not None and req.lng is not None and req.previous.lat is not None and req.previous.lng is not None:
@@ -66,7 +84,7 @@ def detect_anomaly(req: AttendanceRequest):
     reasons = []
     if req.accuracyM is not None and req.accuracyM > 100:
         reasons.append("LOW_ACCURACY")
-    if dist_kedai_m > 150:
+    if dist_kedai_m > radius_m:
         reasons.append("OUTSIDE_GEOFENCE")
     if dist_prev_km > 0.5 and speed_kmh > 120:
         reasons.append("IMPOSSIBLE_SPEED")

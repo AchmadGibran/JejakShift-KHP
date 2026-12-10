@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## v4.2
+- `feat(ai)`: layanan AI (`ai-service`) siap di-deploy ke Vercel sebagai proyek ketiga (`.python-version`, `.vercelignore`); versi `scikit-learn` dikunci ke 1.9.1 sesuai model `model_gps.joblib`.
+- `feat(ai)`: backend mengirim pengaturan geofence (aktif/tidak, titik, radius) ke layanan AI. Bila owner mematikan geofence, layanan AI tidak menandai presensi hanya karena jauh dari kedai; radius 150 m tidak lagi tertanam di kode.
+- `docs`: langkah deploy layanan AI di `docs/DEPLOY.md` (bagian 4b).
+
 ## v4.1
 - `fix(shift)`: shift dengan jam selesai lebih awal dari jam mulai (mis. 23:00–07:00) otomatis dihitung lewat tengah malam. Sebelumnya, bila centang "lewat tengah malam" terlupa, presensi masuk tidak pernah terbuka. Centang di form shift dihapus.
 - `fix(presensi)`: presensi keluar dibatasi sampai 4 jam setelah shift selesai (`CHECKOUT_CLOSED`), agar presensi yang lupa ditutup tidak tertutup keesokan harinya dengan jam yang salah.

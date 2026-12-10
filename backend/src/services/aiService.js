@@ -49,11 +49,13 @@ async function post(url, body, ms) {
   }
 }
 
-async function analyzeRemote(req) {
+async function analyzeRemote(req, opts = {}) {
   const url = `${config.ai.serviceUrl}/v1/attendance/anomaly`;
+  // Pengaturan geofence ikut dikirim agar layanan AI memakai titik & radius kedai yang sama.
+  const body = opts.geofence ? { ...req, geofence: opts.geofence } : req;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const res = await post(url, req, config.ai.timeoutMs);
+      const res = await post(url, body, config.ai.timeoutMs);
       if (res.status === 422) throw new Error('INVALID_INPUT');
       if (res.ok) return await res.json();
       // 5xx: coba sekali lagi
@@ -67,7 +69,8 @@ async function analyzeRemote(req) {
 /** Selalu mengembalikan {status, result?, message?}; tidak pernah melempar (presensi tidak boleh gagal). */
 async function analyze(req, opts) {
   try {
-    const result = config.ai.mode === 'remote' ? await analyzeRemote(req) : analyzeStub(req, opts);
+    const result =
+      config.ai.mode === 'remote' ? await analyzeRemote(req, opts) : analyzeStub(req, opts);
     return { status: 'ok', result };
   } catch {
     return {
