@@ -98,9 +98,13 @@ const insertRequest = (db, userId, body, range) =>
 
 async function create(user, body) {
   if (body.type !== 'kasbon') {
-    const range = await validateLeaveRange(user, body, time.witaDate());
-    const { rows } = await insertRequest({ query }, user.id, body, range);
-    return toRequestDto(rows[0]);
+    // Kunci per karyawan: dua pengajuan yang dikirim bersamaan tidak bisa lolos cek tumpang tindih.
+    return tx(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`leave:${user.id}`]);
+      const range = await validateLeaveRange(user, body, time.witaDate());
+      const { rows } = await insertRequest(client, user.id, body, range);
+      return toRequestDto(rows[0]);
+    });
   }
 
   if (!body.amount) throw fieldError('amount', 'Nominal kasbon wajib diisi.');

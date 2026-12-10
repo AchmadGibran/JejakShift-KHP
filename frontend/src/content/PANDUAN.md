@@ -46,7 +46,7 @@ Aplikasi ini dipakai karyawan untuk presensi dan pengajuan, dan dipakai owner un
 Hubungi owner. Owner bisa mengoreksi presensimu dengan alasan, dan koreksinya diberi tanda "Dikoreksi owner".
 
 ### Shift malam
-Untuk shift yang berakhir lewat tengah malam, tombol **Presensi Keluar** tetap muncul setelah pukul 00:00.
+Untuk shift yang berakhir lewat tengah malam, tombol **Presensi Keluar** tetap muncul setelah pukul 00:00. Presensi keluar bisa dilakukan sampai 4 jam setelah shift selesai; lewat dari itu, minta owner mengisi jam keluarmu.
 
 ### Bantuan
 Tekan tombol bulat di kanan bawah untuk bertanya kepada chatbot. Chatbot hanya menjawab seputar cara memakai aplikasi.

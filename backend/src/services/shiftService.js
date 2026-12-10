@@ -16,7 +16,15 @@ const toShiftDto = (shift) => ({
   isActive: shift.is_active,
 });
 
-const values = (body) => [body.name, body.startTime, body.endTime, body.crossesMidnight];
+/** Lewat tengah malam ditentukan dari jamnya sendiri, bukan centang manual yang bisa terlupa. */
+const crossesMidnight = (startTime, endTime) => endTime <= startTime;
+
+const values = (body) => [
+  body.name,
+  body.startTime,
+  body.endTime,
+  crossesMidnight(body.startTime, body.endTime),
+];
 
 async function list() {
   const { rows } = await query('SELECT * FROM shifts ORDER BY start_time, name');
@@ -82,4 +90,4 @@ async function setActive(owner, id, { isActive, clearFuture }) {
   });
 }
 
-module.exports = { list, create, update, remove, setActive };
+module.exports = { crossesMidnight, list, create, update, remove, setActive };

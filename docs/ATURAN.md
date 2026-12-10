@@ -40,7 +40,8 @@ Seluruh aturan di bawah ini **sudah dicek dan disetujui owner Kedai Hitam Putih*
 - **Penguncian gaji**: hanya untuk bulan yang **sudah berakhir** (agar presensi hari terakhir tidak tertinggal). Setelah dikunci, angka diambil dari snapshot. Selama terkunci, semua perubahan yang memengaruhi bulan itu ditolak `MONTH_LOCKED`: koreksi presensi, tinjauan, status hari, jadwal, keputusan izin/sakit, pengajuan izin/sakit baru, dan pemotongan kasbon ke bulan itu.
 - **Izin** hanya untuk hari ini dan setelahnya; **sakit** sampai 7 hari ke belakang; rentang maksimal 31 hari.
 - **Peringatan 50%**: bila denda + kasbon melebihi 50% upah bulan itu, aplikasi memberi peringatan kepada owner (PP 36/2021 Pasal 65). Angka tidak diubah otomatis.
-- **Presensi yang lupa keluar** tidak ditutup otomatis; ditandai "Belum presensi keluar" dan dikoreksi owner. Gaji dihitung dari presensi masuk.
+- **Presensi keluar** diterima sampai 4 jam setelah shift selesai. Presensi yang lupa ditutup tidak ditutup otomatis; ditandai "Belum presensi keluar" dan dikoreksi owner. Gaji dihitung dari presensi masuk.
+- **Shift lewat tengah malam** ditentukan otomatis: jam selesai ≤ jam mulai berarti shift berakhir keesokan harinya.
 - **Akun nonaktif atau kata sandi diganti**: sesi lama langsung tidak berlaku (diperiksa setiap permintaan, cache 15 detik dibersihkan saat itu juga).
 - **Chatbot**: bila Gemini kuota habis/lambat dan pertanyaan cocok FAQ, jawaban FAQ diberikan beserta pemberitahuan; bila tidak cocok, `CHATBOT_QUOTA` (503) atau `CHATBOT_TIMEOUT` (504).
 - **Seed** memakai tanggal relatif terhadap hari menjalankan; `SEED_TODAY` memberi hasil identik.
