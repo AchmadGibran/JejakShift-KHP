@@ -51,6 +51,24 @@ async function query(text, p = []) {
     db.audit.push({ action: p[1], entity: p[2], entity_id: p[3] });
     return { rows: [] };
   }
+  if (is('SELECT a.*, sh.start_time, sh.end_time FROM attendance a')) {
+    const shiftOf = (id) => db.schedules.map((x) => x.shift).find((sh) => sh && sh.id === id) || {};
+    return {
+      rows: db.attendance
+        .filter(
+          (a) =>
+            a.user_id === p[0] &&
+            [p[1], p[2]].includes(a.work_date) &&
+            (!has('check_out_at IS NULL') || !a.check_out_at),
+        )
+        .sort((x, y) => (x.work_date < y.work_date ? 1 : -1))
+        .map((a) => ({
+          ...a,
+          start_time: shiftOf(a.shift_id).start_time,
+          end_time: shiftOf(a.shift_id).end_time,
+        })),
+    };
+  }
   if (
     is('SELECT * FROM attendance WHERE user_id=$1 AND work_date IN') &&
     has('check_out_at IS NULL')

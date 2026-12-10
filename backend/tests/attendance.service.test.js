@@ -105,6 +105,32 @@ describe('shift malam melewati tengah malam (perbaikan bug tombol keluar)', () =
   });
 });
 
+describe('batas presensi keluar & info jendela', () => {
+  test('lupa keluar: lewat 4 jam setelah shift selesai -> CHECKOUT_CLOSED, tombol hilang', async () => {
+    setup(['2026-12-02', pagi]);
+    await svc.checkIn(U, LOC, '', w('2026-12-02', 8));
+    expect((await svc.today('u1', w('2026-12-02', 19, 59))).canCheckOut).toBe(true);
+    const late = w('2026-12-02', 20, 1);
+    expect((await svc.today('u1', late)).canCheckOut).toBe(false);
+    expect((await fail(svc.checkOut(U, LOC, late))).code).toBe('CHECKOUT_CLOSED');
+  });
+  test('alasan tombol mati: belum dibuka vs shift sudah selesai', async () => {
+    setup(['2026-12-02', pagi]);
+    const early = await svc.today('u1', w('2026-12-02', 6, 0));
+    expect(early.reason).toBe('NOT_OPEN_YET');
+    expect(early.window.opensAt).toBe(w('2026-12-02', 7).toISOString());
+    expect((await svc.today('u1', w('2026-12-02', 16, 30))).reason).toBe('SHIFT_ENDED');
+  });
+  test('shift 23:00–07:00 tanpa centang: pukul 23:04 bisa masuk', async () => {
+    setup([
+      '2026-12-06',
+      { id: 's9', name: 'Tes', start_time: '23:00', end_time: '07:00', crosses_midnight: false },
+    ]);
+    const t = await svc.today('u1', w('2026-12-06', 23, 4));
+    expect(t.canCheckIn).toBe(true);
+  });
+});
+
 describe('geofence (dihitung lokal)', () => {
   test('di luar radius -> ditandai OUTSIDE_GEOFENCE walau AI hanya memberi hasil wajar', async () => {
     setup(['2026-12-02', pagi]);

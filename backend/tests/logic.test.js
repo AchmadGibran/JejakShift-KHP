@@ -29,6 +29,14 @@ describe('waktu WITA', () => {
         crosses_midnight: true,
       }).end.toISOString(),
     ).toBe('2026-12-01T22:00:00.000Z'));
+  test('jam selesai lebih awal = lewat tengah malam, walau tanpa centang', () =>
+    expect(
+      T.shiftBounds('2026-12-06', {
+        start_time: '23:00',
+        end_time: '07:00',
+        crosses_midnight: false,
+      }).end.toISOString(),
+    ).toBe('2026-12-06T23:00:00.000Z'));
   test('validasi tanggal & bulan', () => {
     expect(T.isValidDate('2026-02-30')).toBe(false);
     expect(T.isValidDate('2026-02-28')).toBe(true);
@@ -54,6 +62,21 @@ describe('resolveCheckInTarget (jendela presensi)', () => {
     expect(resolveCheckInTarget(T.witaToUtc('2026-12-01', 16 * 60 + 1), cand, DEFAULTS).error).toBe(
       'OUTSIDE_CHECKIN_WINDOW',
     ));
+});
+
+describe('shift malam tanpa centang (23:00–07:00)', () => {
+  const tes = { name: 'Tes', start_time: '23:00', end_time: '07:00', crosses_midnight: false };
+  const cand = [{ workDate: '2026-12-06', shift: tes }];
+  test('23:04 WITA bisa presensi masuk', () =>
+    expect(
+      resolveCheckInTarget(T.witaToUtc('2026-12-06', 23 * 60 + 4), cand, DEFAULTS).workDate,
+    ).toBe('2026-12-06'));
+  test('crossesMidnight diturunkan dari jam', () => {
+    const { crossesMidnight } = require('../src/services/shiftService');
+    expect(crossesMidnight('23:00', '07:00')).toBe(true);
+    expect(crossesMidnight('16:00', '24:00')).toBe(false);
+    expect(crossesMidnight('08:00', '16:00')).toBe(false);
+  });
 });
 
 describe('stub penandaan presensi', () => {

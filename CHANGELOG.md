@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## v4.1
+- `fix(shift)`: shift dengan jam selesai lebih awal dari jam mulai (mis. 23:00–07:00) otomatis dihitung lewat tengah malam. Sebelumnya, bila centang "lewat tengah malam" terlupa, presensi masuk tidak pernah terbuka. Centang di form shift dihapus.
+- `fix(presensi)`: presensi keluar dibatasi sampai 4 jam setelah shift selesai (`CHECKOUT_CLOSED`), agar presensi yang lupa ditutup tidak tertutup keesokan harinya dengan jam yang salah.
+- `feat(presensi)`: Beranda menjelaskan alasan tombol mati: jam presensi dibuka, shift sudah selesai, atau batas keluar lewat (`/attendance/today` kini mengirim `window` dan `reason` yang lebih rinci).
+- `refactor(frontend)`: halaman Karyawan & Jadwal (938 baris) dipecah ke folder `pages/owner/staff/` (EmployeeList, EmployeeForm, ShiftForm, ScheduleBoard, BulkSchedule, EditDayModal) agar mudah dibaca dan diubah.
+- `fix(api)`: body terlalu besar kini dijawab 413 `PAYLOAD_TOO_LARGE`, bukan 500; ekspor CSV juga menetralkan sel yang diawali tab/CR (formula injection).
+- `fix(requests)`: pengajuan izin/sakit yang dikirim bersamaan tidak bisa lolos cek tumpang tindih (kunci per karyawan).
+
 ## v4 — Supabase + Vercel, pengerasan keamanan, desain ulang
 **Deploy & database**
 - `feat(db)`: dukungan Supabase: TLS dengan verifikasi CA (`DATABASE_CA_CERT`), ukuran pool menyesuaikan serverless, migrasi per berkas dalam transaksi + kunci advisory.

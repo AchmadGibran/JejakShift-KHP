@@ -69,7 +69,8 @@ exports.shift = Joi.object({
   name: Joi.string().trim().min(2).max(40).required().label('Nama shift'),
   startTime: time.required().label('Jam mulai'),
   endTime: time.required().label('Jam selesai'),
-  crossesMidnight: Joi.boolean().default(false),
+  // Diabaikan: server menentukannya dari jam mulai & selesai. Tetap diterima demi klien lama.
+  crossesMidnight: Joi.boolean().optional(),
 });
 exports.scheduleQuery = Joi.object({
   month: month.required(),

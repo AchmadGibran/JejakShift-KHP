@@ -33,10 +33,26 @@ function getPosition() {
   });
 }
 
-const REASON_TEXT = {
-  NO_SCHEDULE: 'Hari ini kamu tidak dijadwalkan.',
-  OUTSIDE_CHECKIN_WINDOW: 'Presensi belum dibuka atau sudah ditutup untuk shift ini.',
-};
+/** Penjelasan mengapa tombol presensi belum/tidak bisa ditekan. */
+function reasonText(data) {
+  const att = data.attendance;
+  if (att && !att.checkOutAt && !data.canCheckOut)
+    return 'Batas presensi keluar sudah lewat. Minta owner mengisi jam keluarmu.';
+  switch (data.reason) {
+    case 'NO_SCHEDULE':
+      return 'Hari ini kamu tidak dijadwalkan.';
+    case 'NOT_OPEN_YET':
+      return data.window
+        ? `Presensi masuk dibuka pukul ${timeWita(data.window.opensAt)} WITA.`
+        : 'Presensi masuk belum dibuka.';
+    case 'SHIFT_ENDED':
+      return 'Shift ini sudah selesai. Jika lupa presensi, hubungi owner.';
+    case 'OUTSIDE_CHECKIN_WINDOW':
+      return 'Presensi belum dibuka atau sudah ditutup untuk shift ini.';
+    default:
+      return '';
+  }
+}
 
 function attendanceBadge(att, lateAbsentMin, toleranceMin) {
   if (att.lateMinutes >= lateAbsentMin)
@@ -153,10 +169,11 @@ export default function Home() {
   const finished = !!att?.checkOutAt;
   const mode = data.canCheckOut ? 'check-out' : 'check-in';
   const disabled = !data.canCheckIn && !data.canCheckOut;
+  const checkoutClosed = !!att && !finished && !data.canCheckOut;
   const hint = finished
     ? 'Presensi hari ini sudah lengkap.'
     : disabled && data.shift
-      ? REASON_TEXT[data.reason] || ''
+      ? reasonText(data)
       : '';
   const firstName = user.name.split(' ')[0];
 
@@ -218,7 +235,7 @@ export default function Home() {
       </Card>
 
       {formErr && <Alert>{formErr}</Alert>}
-      {!finished && data.shift && (
+      {!finished && !checkoutClosed && data.shift && (
         <Button
           variant="primary"
           loading={busy}

@@ -11,6 +11,15 @@ const { logAudit } = require('../lib/audit');
 
 const hm = (value) => String(value).slice(0, 5);
 
+/** Presensi keluar masih diterima sampai 4 jam setelah shift selesai; lewat itu owner yang mengoreksi. */
+const CHECKOUT_GRACE_MIN = 240;
+
+/** Batas akhir presensi keluar untuk satu baris presensi (butuh start_time/end_time shift). */
+const checkoutDeadline = (row) =>
+  row.start_time
+    ? new Date(time.shiftBounds(row.work_date, row).end.getTime() + CHECKOUT_GRACE_MIN * 60000)
+    : null;
+
 /** Bentuk respons presensi untuk API (camelCase). */
 const toAttendanceDto = (row) =>
   row && {
@@ -78,11 +87,17 @@ async function today(userId, now = new Date()) {
     shown = target;
   } else {
     // Di luar jendela masuk: bila masih ada presensi yang belum keluar (mis. shift malam), tampilkan itu.
-    const { rows: open } = await query(
-      `SELECT * FROM attendance WHERE user_id = $1 AND work_date IN ($2, $3) AND check_out_at IS NULL
-        ORDER BY work_date DESC LIMIT 1`,
+    const { rows: openRows } = await query(
+      `SELECT a.*, sh.start_time, sh.end_time FROM attendance a LEFT JOIN shifts sh ON sh.id = a.shift_id
+        WHERE a.user_id = $1 AND a.work_date IN ($2, $3) AND a.check_out_at IS NULL
+        ORDER BY a.work_date DESC`,
       [userId, todayDate, time.addDays(todayDate, -1)],
     );
+    // Presensi yang lupa ditutup hanya ditawarkan selama masih dalam batas presensi keluar.
+    const open = openRows.filter((row) => {
+      const deadline = checkoutDeadline(row);
+      return !deadline || now <= deadline;
+    });
     if (open[0]) {
       attendance = open[0];
       workDate = attendance.work_date;
@@ -101,6 +116,18 @@ async function today(userId, now = new Date()) {
   }
 
   const shift = shown?.shift;
+  let checkinWindow = null;
+  if (shown && workDate) {
+    const { start, end } = time.shiftBounds(workDate, shift);
+    checkinWindow = {
+      opensAt: new Date(start.getTime() - rules.checkin_window_before_min * 60000).toISOString(),
+      closesAt: end.toISOString(),
+    };
+  }
+  let reason = target.error || null;
+  if (reason === 'OUTSIDE_CHECKIN_WINDOW' && checkinWindow && !attendance) {
+    reason = now < new Date(checkinWindow.opensAt) ? 'NOT_OPEN_YET' : 'SHIFT_ENDED';
+  }
   return {
     serverTime: now.toISOString(),
     workDate: workDate || null,
@@ -112,12 +139,17 @@ async function today(userId, now = new Date()) {
           endTime: hm(shift.end_time),
         }
       : null,
+    window: checkinWindow,
     attendance: toAttendanceDto(attendance),
     lateAbsentMin: rules.late_absent_min,
     lateToleranceMin: rules.late_tolerance_min,
     canCheckIn: !target.error && !attendance,
-    canCheckOut: !!attendance && !attendance.check_out_at,
-    reason: target.error || null,
+    canCheckOut:
+      !!attendance &&
+      !attendance.check_out_at &&
+      (!checkinWindow ||
+        now.getTime() <= new Date(checkinWindow.closesAt).getTime() + CHECKOUT_GRACE_MIN * 60000),
+    reason,
   };
 }
 
@@ -268,10 +300,19 @@ async function checkOut(user, body, now = new Date()) {
   requireLocation(body);
   const todayDate = time.witaDate(now);
   const { rows } = await query(
-    'SELECT * FROM attendance WHERE user_id = $1 AND work_date IN ($2, $3) ORDER BY work_date DESC',
+    `SELECT a.*, sh.start_time, sh.end_time FROM attendance a LEFT JOIN shifts sh ON sh.id = a.shift_id
+      WHERE a.user_id = $1 AND a.work_date IN ($2, $3) ORDER BY a.work_date DESC`,
     [user.id, todayDate, time.addDays(todayDate, -1)],
   );
   const open = rows.find((row) => !row.check_out_at);
+  const deadline = open && checkoutDeadline(open);
+  if (deadline && now > deadline) {
+    throw errors.unprocessable(
+      'CHECKOUT_CLOSED',
+      `Batas presensi keluar sudah lewat (${CHECKOUT_GRACE_MIN / 60} jam setelah shift selesai). ` +
+        'Minta owner mengisi jam keluarmu.',
+    );
+  }
   if (!open) {
     if (rows.length) {
       throw errors.conflict(
@@ -418,6 +459,7 @@ async function reanalyze(id) {
 }
 
 module.exports = {
+  CHECKOUT_GRACE_MIN,
   resolveCheckInTarget,
   today,
   checkIn,

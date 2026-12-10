@@ -47,7 +47,8 @@ const weekday = (dateStr) => new Date(`${dateStr}T00:00:00Z`).getUTCDay(); // 0 
 const shiftBounds = (workDate, shift) => {
   const startMin = parseHM(shift.start_time);
   let endMin = parseHM(shift.end_time);
-  if (shift.crosses_midnight && endMin <= startMin) endMin += 1440;
+  // Jam selesai <= jam mulai berarti shift berakhir keesokan harinya (mis. 23:00–07:00).
+  if (endMin <= startMin) endMin += 1440;
   return { start: witaToUtc(workDate, startMin), end: witaToUtc(workDate, endMin) };
 };
 
