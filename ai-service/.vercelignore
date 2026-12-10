@@ -1,0 +1,6 @@
+# Hanya main.py + model yang perlu di-deploy
+charts/
+train_gps_model.py
+generate_charts.py
+__pycache__/
+.venv/

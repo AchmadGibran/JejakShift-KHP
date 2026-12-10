@@ -66,8 +66,17 @@ Tiap ada berkas migrasi baru, jalankan `npm run migrate` lagi dari laptop (Verce
 
 `frontend/vercel.json` juga memasang header keamanan: CSP (hanya skrip dari domain sendiri + hash skrip tema), HSTS, `X-Frame-Options: DENY`, `Permissions-Policy` (lokasi hanya untuk situs ini). Bila `VITE_DASHBOARD_URL` bukan `*.streamlit.app`, tambahkan domainnya ke `frame-src`.
 
+## 4b. Layanan AI (`khp-ai`, opsional)
+Tanpa langkah ini aplikasi tetap jalan dengan penandaan aturan sederhana (`ai: stub` di health check).
+1. Vercel → **Add New → Project** → impor repo yang sama → **Root Directory: `ai-service`**. Framework terdeteksi sebagai FastAPI/Python; tidak ada Environment Variable yang perlu diisi.
+2. Deploy, lalu buka `https://<domain-ai>/health` → harus muncul `{"status":"ok","model":"RandomForest..."}`.
+3. Di proyek backend (`khp-api`) → Environment Variables: `AI_MODE=remote`, `AI_SERVICE_URL=https://<domain-ai>` (tanpa garis miring di akhir). Redeploy backend.
+4. Cek `khp-api…/api/v1/health` → `ai: up`.
+
+Catatan: panggilan pertama setelah layanan lama tidak dipakai bisa lambat (cold start). Bila lewat 3 detik, presensi tetap tersimpan dengan status AI "tidak tersedia" dan owner bisa menjalankan analisis ulang. Radius dan titik kedai dikirim backend dari Pengaturan Aturan, jadi layanan AI mengikuti pengaturan owner.
+
 ## 5. Uji setelah deploy (checklist)
-- [ ] `/api/v1/health` → `db: up`.
+- [ ] `/api/v1/health` → `db: up` (dan `ai: up` bila layanan AI disambungkan).
 - [ ] Masuk sebagai owner dan karyawan di ponsel (HTTPS wajib untuk GPS).
 - [ ] Presensi masuk meminta izin lokasi; tanpa izin muncul pesan yang jelas.
 - [ ] Console browser bersih dari pelanggaran CSP.

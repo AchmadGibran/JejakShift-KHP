@@ -1,5 +1,6 @@
 const T = require('../src/lib/time');
-const { analyzeStub } = require('../src/services/aiService');
+const { analyze, analyzeStub } = require('../src/services/aiService');
+const config = require('../src/config');
 const { resolveCheckInTarget } = require('../src/services/attendanceService');
 const { faqMatch } = require('../src/services/chatbotService');
 const { toCsv } = require('../src/lib/csv');
@@ -104,6 +105,40 @@ describe('stub penandaan presensi', () => {
     expect(analyzeStub({ ...base, checkInAt: '2026-12-01T03:30:00Z' }).reasons).toEqual([
       'UNUSUAL_TIME',
     ]));
+});
+
+describe('layanan AI remote', () => {
+  const realFetch = global.fetch;
+  const realAi = { ...config.ai };
+  afterEach(() => {
+    global.fetch = realFetch;
+    Object.assign(config.ai, realAi);
+  });
+  const input = { attendanceId: 'a', lat: 0.2, lng: 117.5, accuracyM: 10 };
+  const geofence = { enabled: false, lat: 0.1337, lng: 117.4753, radiusM: 150 };
+
+  test('mengirim pengaturan geofence ke layanan AI', async () => {
+    let sent;
+    Object.assign(config.ai, { mode: 'remote', serviceUrl: 'http://ai.test' });
+    global.fetch = async (url, init) => {
+      sent = { url, body: JSON.parse(init.body) };
+      return { ok: true, status: 200, json: async () => ({ isSuspicious: false, reasons: [] }) };
+    };
+    const out = await analyze(input, { geofence });
+    expect(out.status).toBe('ok');
+    expect(sent.url).toBe('http://ai.test/v1/attendance/anomaly');
+    expect(sent.body.geofence).toEqual(geofence);
+    expect(sent.body.attendanceId).toBe('a');
+  });
+
+  test('layanan AI mati -> presensi tetap jalan (unavailable)', async () => {
+    Object.assign(config.ai, { mode: 'remote', serviceUrl: 'http://ai.test' });
+    global.fetch = async () => {
+      throw new Error('ECONNREFUSED');
+    };
+    const out = await analyze(input, { geofence });
+    expect(out.status).toBe('unavailable');
+  });
 });
 
 describe('chatbot FAQ & CSV', () => {
