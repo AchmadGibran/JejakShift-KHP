@@ -1,6 +1,9 @@
 'use strict';
 
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const config = require('../config');
 const { query } = require('../db/pool');
 const { signToken, invalidateUser } = require('../middleware/auth');
 const { logAudit } = require('../lib/audit');
@@ -27,7 +30,38 @@ async function login(username, password) {
   const matches = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !matches) throw errors.unauthenticated('Username atau kata sandi salah.');
   if (!user.is_active) throw errors.forbidden('Akun ini dinonaktifkan. Hubungi owner.');
-  return { token: signToken(user), user: toProfile(user) };
+  const sid = await startSession(user);
+  return { token: signToken(user, sid), user: toProfile(user) };
+}
+
+/**
+ * Karyawan hanya boleh aktif di satu perangkat: setiap login membuat session_id baru sehingga token di
+ * perangkat sebelumnya ditolak (SESSION_REPLACED). Owner boleh memakai laptop dan ponsel bersamaan.
+ */
+async function startSession(user) {
+  if (user.role !== 'employee') return null;
+  const sid = crypto.randomUUID();
+  await query('UPDATE users SET session_id = $2 WHERE id = $1', [user.id, sid]);
+  invalidateUser(user.id);
+  return sid;
+}
+
+/** Keluar: sesi karyawan dicabut di server juga (token yang sempat disalin tidak bisa dipakai lagi). */
+async function logout(token) {
+  if (!token) return;
+  let payload;
+  try {
+    payload = jwt.verify(token, config.auth.jwtSecret, { algorithms: ['HS256'] });
+  } catch {
+    return; // token kedaluwarsa/rusak: cukup hapus cookie
+  }
+  if (payload.role !== 'employee' || !payload.sid) return;
+  await query('UPDATE users SET session_id = $3 WHERE id = $1 AND session_id = $2', [
+    payload.sub,
+    payload.sid,
+    crypto.randomUUID(),
+  ]);
+  invalidateUser(payload.sub);
 }
 
 async function profile(userId) {
@@ -58,7 +92,7 @@ async function changePassword(user, { currentPassword, newPassword }) {
   ]);
   invalidateUser(user.id);
   await logAudit(null, user.id, 'change_password', 'user', user.id);
-  return signToken(user);
+  return signToken(user, await startSession(user));
 }
 
-module.exports = { login, profile, changePassword, hashPassword, BCRYPT_ROUNDS };
+module.exports = { login, logout, profile, changePassword, hashPassword, BCRYPT_ROUNDS };

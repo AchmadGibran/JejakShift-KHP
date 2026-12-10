@@ -253,16 +253,17 @@ export function Segmented({ value, onChange, options, label }) {
     <div
       role="tablist"
       aria-label={label}
-      className="inline-flex rounded-xl border border-line bg-paper p-1"
+      className="flex w-full rounded-xl border border-line bg-paper p-1 sm:inline-flex sm:w-auto"
     >
       {options.map(([key, text]) => (
         <button
           key={key}
+          type="button"
           role="tab"
           aria-selected={value === key}
           onClick={() => onChange(key)}
           className={cx(
-            'min-h-[40px] rounded-lg px-4 text-sm font-semibold transition',
+            'min-h-[40px] flex-1 rounded-lg px-4 text-sm font-semibold transition sm:flex-none',
             value === key ? 'bg-ink text-paper' : 'text-mute hover:text-ink',
           )}
         >
@@ -288,9 +289,9 @@ export function MonthPicker({ value, onChange, label = 'Bulan' }) {
   ].sort();
   const set = (yy, mm) => onChange(`${yy}-${String(mm).padStart(2, '0')}`);
   const arrow =
-    'grid h-11 w-10 shrink-0 place-items-center rounded-xl border border-line bg-paper text-mute transition hover:border-ink hover:text-ink';
+    'grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-paper text-mute transition hover:border-ink hover:text-ink';
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="flex w-full items-center gap-1.5 sm:w-auto" role="group" aria-label={label}>
       <button
         type="button"
         className={arrow}
@@ -301,7 +302,7 @@ export function MonthPicker({ value, onChange, label = 'Bulan' }) {
       </button>
       <select
         aria-label={`${label}: bulan`}
-        className="input w-auto min-w-0 flex-1 pr-8"
+        className="input min-w-0 flex-1 pr-8 sm:w-44 sm:flex-none"
         value={m}
         onChange={(e) => set(y, Number(e.target.value))}
       >
@@ -313,7 +314,7 @@ export function MonthPicker({ value, onChange, label = 'Bulan' }) {
       </select>
       <select
         aria-label={`${label}: tahun`}
-        className="input w-auto pr-8"
+        className="input w-[6.5rem] shrink-0 pr-8"
         value={y}
         onChange={(e) => set(Number(e.target.value), m)}
       >

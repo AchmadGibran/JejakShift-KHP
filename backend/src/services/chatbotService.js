@@ -40,7 +40,7 @@ const FAQ = [
       'buka presensi',
     ],
     a: (r) =>
-      `Di Beranda tekan tombol besar "Presensi Masuk". Tombol aktif mulai ${r.checkin_window_before_min} menit sebelum shift sampai shift selesai. Lokasi (GPS) wajib aktif dan izinkan akses lokasi saat diminta. Jika tombol abu-abu, cek apakah kamu punya jadwal hari ini.`,
+      `Di Beranda tekan tombol besar "Presensi Masuk". Tombol aktif mulai ${r.checkin_window_before_min} menit sebelum shift sampai ${r.late_absent_min} menit setelah shift dimulai; lewat dari itu presensi ditutup dan dihitung alpa. Lokasi (GPS) wajib aktif dan izinkan akses lokasi saat diminta. Jika tombol abu-abu, cek apakah kamu punya jadwal hari ini.`,
   },
   {
     k: ['presensi keluar', 'check out', 'cara pulang', 'absen pulang'],
@@ -99,7 +99,7 @@ const FAQ = [
       'kena potong',
     ],
     a: (r) =>
-      `Terlambat sampai ${r.late_tolerance_min} menit tidak didenda. Setelah toleransi, denda ${rp(r.late_step_fine)} untuk setiap kelipatan ${r.late_step_min} menit (dibulatkan ke atas). Terlambat ${r.late_absent_min} menit atau lebih (sudah termasuk toleransi) dicatat alpa. Nilai bisa diubah owner.`,
+      `Terlambat sampai ${r.late_tolerance_min} menit tidak didenda. Setelah toleransi, denda ${rp(r.late_step_fine)} untuk setiap kelipatan ${r.late_step_min} menit (dibulatkan ke atas). Terlambat ${r.late_absent_min} menit atau lebih (sudah termasuk toleransi) dihitung alpa, dan presensi masuk ditutup di batas itu. Nilai bisa diubah owner.`,
   },
   {
     k: ['izin ditolak', 'penalti', 'ditolak'],

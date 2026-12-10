@@ -27,6 +27,9 @@ Lingkungan pengerjaan v4 tanpa akses npm/jaringan, jadi Jest/Vitest/Vite asli **
 | Presensi masuk | Masuk 08:25:30 pada shift Pagi | `late=25`, AI stub ok | sesuai | Lulus (shim, DB tiruan) | — |
 | Presensi | Masuk kedua pada hari yang sama | `ALREADY_CHECKED_IN` | sesuai | Lulus (shim) | — |
 | Presensi | Tanpa jadwal / 61 mnt sebelum shift | `NO_SCHEDULE` / `OUTSIDE_CHECKIN_WINDOW` | sesuai | Lulus (shim) | — |
+| Presensi | Masuk 08:59 (shift 08:00) / 09:00 | telat 59 menit tercatat / `CHECKIN_CLOSED` | sesuai | Lulus (shim) | — |
+| Sesi | Login karyawan di perangkat lain; token lama dipakai | `SESSION_REPLACED` 401; owner tidak dibatasi | sesuai | Lulus (shim) | — |
+| Presensi | Masuk dari perangkat berbeda dari presensi sebelumnya | Ditandai `DEVICE_CHANGED`, Perlu ditinjau | sesuai | Lulus (shim) | — |
 | Presensi keluar | Keluar sebelum masuk; keluar ganda | `NOT_CHECKED_IN`; `ALREADY_CHECKED_IN` | sesuai | Lulus (shim) | — |
 | Shift malam | Pukul 00:10 hari berikutnya, sudah masuk | Tombol keluar tersedia, shift tampil | Audit awal: `canCheckOut=false`, shift kosong (**bug**) | **Gagal → Lulus** | `today()` memakai presensi yang belum keluar; uji ulang lulus (2 kasus) |
 | Presensi | Lupa keluar | Tidak menutup hari lain; dapat dikoreksi | Check-out menutup hari yang benar; baris lama menggantung | Lulus (perilaku) | Ditambah penanda "Belum presensi keluar" + koreksi owner (UI belum diuji di browser) |

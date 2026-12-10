@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## v4.3 — masukan advisor (UI/UX & aturan presensi)
+- `feat(presensi)!`: presensi masuk **ditutup** saat keterlambatan mencapai batas alpa (`late_absent_min`, bawaan 60 menit) atau saat shift selesai bila lebih dulu (`CHECKIN_CLOSED`). Beranda menampilkan kartu "Presensi masuk ditutup" beserta jamnya; presensi keluar tetap dibuka sampai 4 jam setelah shift selesai.
+- `feat(ui)`: keterlambatan ditulis dalam jam dan menit ("2 jam 50 menit"), bukan ratusan menit. Telat yang mencapai batas alpa ditulis **Alpa**, bukan "terlambat".
+- `feat(auth)`: satu perangkat aktif per akun karyawan. Login di perangkat lain mengakhiri sesi sebelumnya (`SESSION_REPLACED`) dan halaman Masuk menjelaskan alasannya. Keluar juga mencabut sesi di server. Owner tetap bisa memakai laptop dan ponsel bersamaan.
+- `feat(ai)`: presensi dari perangkat berbeda dengan presensi sebelumnya ditandai **Perlu ditinjau** (`DEVICE_CHANGED`). Label alasan `STATIC_FAKE_GPS` dan `ML_GPS_ANOMALY` dari layanan AI kini berbahasa Indonesia.
+- `feat(jadwal)`: jadwal karyawan menampilkan hari ini paling atas, lalu hari berikutnya; hari yang sudah lewat dipindah ke bagian "Sudah lewat" yang bisa dibuka. Beranda pada hari libur langsung menampilkan shift berikutnya.
+- `feat(owner)`: Ringkasan "Hari ini di kedai" menampilkan **Alpa** setelah presensi ditutup, serta Izin/Sakit bagi yang pengajuannya disetujui.
+- `fix(ui)`: pemilih bulan, tab, dan tombol cetak memenuhi lebar layar ponsel; tombol panah 44 px; konten bawah tidak lagi tertutup tombol chatbot; baris potongan slip tidak terpotong.
+- `fix(chatbot)`: jawaban Gemini menampilkan **tebal** dan daftar butir dengan benar (sebelumnya tanda `**` ikut tampil).
+- `chore(db)`: migrasi `007_single_session_device.sql` (`users.session_id`, `attendance.device_id`). **Wajib dijalankan sebelum deploy.**
+
 ## v4.2
 - `feat(ai)`: layanan AI (`ai-service`) siap di-deploy ke Vercel sebagai proyek ketiga (`.python-version`, `.vercelignore`); versi `scikit-learn` dikunci ke 1.9.1 sesuai model `model_gps.joblib`.
 - `feat(ai)`: backend mengirim pengaturan geofence (aktif/tidak, titik, radius) ke layanan AI. Bila owner mematikan geofence, layanan AI tidak menandai presensi hanya karena jauh dari kedai; radius 150 m tidak lagi tertanam di kode.

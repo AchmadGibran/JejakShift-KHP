@@ -46,14 +46,39 @@ const toAttendanceDto = (row) =>
     source: row.source || 'self',
   };
 
+/**
+ * Jendela presensi masuk satu shift: dibuka `checkin_window_before_min` sebelum shift dimulai dan ditutup
+ * saat keterlambatan mencapai batas alpa (`late_absent_min`), atau saat shift selesai bila lebih dulu.
+ * Datang setelah batas itu sudah pasti alpa, jadi presensi tidak lagi dibuka agar catatan tidak menyesatkan.
+ */
+function checkinWindowOf(workDate, shift, rules) {
+  const { start, end } = time.shiftBounds(workDate, shift);
+  const opens = new Date(start.getTime() - rules.checkin_window_before_min * 60000);
+  const closes = new Date(Math.min(end.getTime(), start.getTime() + rules.late_absent_min * 60000));
+  return { start, end, opens, closes };
+}
+
 /** Murni: pilih tanggal kerja & shift yang jendela presensinya mencakup `now`. */
 function resolveCheckInTarget(now, candidates, rules) {
   if (!candidates.length) return { error: 'NO_SCHEDULE' };
   for (const candidate of candidates) {
-    const { start, end } = time.shiftBounds(candidate.workDate, candidate.shift);
-    const opens = new Date(start.getTime() - rules.checkin_window_before_min * 60000);
-    if (now >= opens && now <= end)
-      return { workDate: candidate.workDate, shift: candidate.shift, start, end };
+    const { start, end, opens, closes } = checkinWindowOf(
+      candidate.workDate,
+      candidate.shift,
+      rules,
+    );
+    if (now >= opens && now < closes)
+      return { workDate: candidate.workDate, shift: candidate.shift, start, end, closes };
+  }
+  // Shift hari ini (atau kemarin bila hari ini kosong) yang jendelanya sudah tertutup tetapi shiftnya
+  // masih berjalan: alasannya dibedakan agar karyawan tahu presensi ditutup karena batas alpa.
+  const closed = candidates.find((c) => {
+    const w = checkinWindowOf(c.workDate, c.shift, rules);
+    return now >= w.closes && now < w.end;
+  });
+  if (closed) {
+    const w = checkinWindowOf(closed.workDate, closed.shift, rules);
+    return { error: 'CHECKIN_CLOSED', candidate: closed, closes: w.closes };
   }
   return { error: 'OUTSIDE_CHECKIN_WINDOW', candidate: candidates[0] };
 }
@@ -103,7 +128,10 @@ async function today(userId, now = new Date()) {
       workDate = attendance.work_date;
       shown = candidates.find((c) => c.workDate === workDate);
     } else {
-      shown = candidates.find((c) => c.workDate === todayDate);
+      // Shift malam kemarin yang presensinya sudah ditutup tetap ditampilkan bila hari ini tidak ada jadwal.
+      shown =
+        candidates.find((c) => c.workDate === todayDate) ||
+        (target.error === 'CHECKIN_CLOSED' ? target.candidate : undefined);
       workDate = shown?.workDate;
     }
   }
@@ -118,15 +146,19 @@ async function today(userId, now = new Date()) {
   const shift = shown?.shift;
   let checkinWindow = null;
   if (shown && workDate) {
-    const { start, end } = time.shiftBounds(workDate, shift);
+    const w = checkinWindowOf(workDate, shift, rules);
     checkinWindow = {
-      opensAt: new Date(start.getTime() - rules.checkin_window_before_min * 60000).toISOString(),
-      closesAt: end.toISOString(),
+      opensAt: w.opens.toISOString(),
+      closesAt: w.closes.toISOString(),
+      shiftEndsAt: w.end.toISOString(),
     };
   }
   let reason = target.error || null;
-  if (reason === 'OUTSIDE_CHECKIN_WINDOW' && checkinWindow && !attendance) {
-    reason = now < new Date(checkinWindow.opensAt) ? 'NOT_OPEN_YET' : 'SHIFT_ENDED';
+  if ((reason === 'OUTSIDE_CHECKIN_WINDOW' || reason === 'CHECKIN_CLOSED') && checkinWindow) {
+    if (attendance) reason = null;
+    else if (now < new Date(checkinWindow.opensAt)) reason = 'NOT_OPEN_YET';
+    else if (now < new Date(checkinWindow.shiftEndsAt)) reason = 'CHECKIN_CLOSED';
+    else reason = 'SHIFT_ENDED';
   }
   return {
     serverTime: now.toISOString(),
@@ -148,7 +180,8 @@ async function today(userId, now = new Date()) {
       !!attendance &&
       !attendance.check_out_at &&
       (!checkinWindow ||
-        now.getTime() <= new Date(checkinWindow.closesAt).getTime() + CHECKOUT_GRACE_MIN * 60000),
+        now.getTime() <=
+          new Date(checkinWindow.shiftEndsAt).getTime() + CHECKOUT_GRACE_MIN * 60000),
     reason,
   };
 }
@@ -172,7 +205,7 @@ function requireLocation(body) {
 /** Menyimpan hasil penandaan AI + jarak geofence. Penandaan tidak pernah menggagalkan presensi. */
 async function analyzeAndStore(attendance, shiftStart, rules) {
   const { rows: previous } = await query(
-    `SELECT check_in_at, in_lat, in_lng FROM attendance
+    `SELECT check_in_at, in_lat, in_lng, device_id FROM attendance
       WHERE user_id = $1 AND check_in_at < $2 AND in_lat IS NOT NULL ORDER BY check_in_at DESC LIMIT 1`,
     [attendance.user_id, attendance.check_in_at],
   );
@@ -213,6 +246,12 @@ async function analyzeAndStore(attendance, shiftStart, rules) {
     inRadius = distanceM <= geofence.radiusM;
     if (!inRadius) reasons.add('OUTSIDE_GEOFENCE');
   }
+  // Perangkat berbeda dari presensi sebelumnya: indikasi titip presensi (akun dipakai orang lain), atau
+  // sekadar ganti ponsel/browser. Owner yang memutuskan lewat tinjauan.
+  const prevDevice = previous[0]?.device_id;
+  if (prevDevice && attendance.device_id && prevDevice !== attendance.device_id) {
+    reasons.add('DEVICE_CHANGED');
+  }
   const suspicious = !!result?.isSuspicious || reasons.size > 0;
   const score = result?.score ?? (reasons.size ? 0.45 : null);
   const { rows } = await query(
@@ -232,7 +271,10 @@ async function analyzeAndStore(attendance, shiftStart, rules) {
   return { ...outcome, row: rows[0] };
 }
 
-async function checkIn(user, body, userAgent, now = new Date()) {
+/** `device`: { userAgent, id } dari controller (id = cookie penanda perangkat), atau string user agent. */
+async function checkIn(user, body, device, now = new Date()) {
+  const { userAgent, id: deviceId } =
+    typeof device === 'string' || !device ? { userAgent: device } : device;
   requireLocation(body);
   const rules = await getRules();
   const target = resolveCheckInTarget(now, await loadCandidates(user.id, now), rules);
@@ -242,12 +284,22 @@ async function checkIn(user, body, userAgent, now = new Date()) {
       'Kamu tidak punya jadwal shift hari ini. Hubungi owner.',
     );
   }
+  if (target.error === 'CHECKIN_CLOSED') {
+    const shift = target.candidate.shift;
+    throw errors.unprocessable(
+      'CHECKIN_CLOSED',
+      `Presensi masuk shift ${shift.name} sudah ditutup pukul ${time.formatWitaTime(target.closes)} WITA. ` +
+        `Datang ${time.formatDuration(rules.late_absent_min)} atau lebih setelah shift dimulai dihitung alpa. ` +
+        'Bila ada alasan, hubungi owner.',
+    );
+  }
   if (target.error) {
     const shift = target.candidate.shift;
     throw errors.unprocessable(
       'OUTSIDE_CHECKIN_WINDOW',
       `Presensi shift ${shift.name} (${hm(shift.start_time)}–${hm(shift.end_time)} WITA) dibuka ` +
-        `${rules.checkin_window_before_min} menit sebelum shift dimulai sampai shift selesai.`,
+        `${rules.checkin_window_before_min} menit sebelum shift dimulai sampai ` +
+        `${time.formatDuration(rules.late_absent_min)} setelahnya.`,
     );
   }
 
@@ -269,8 +321,8 @@ async function checkIn(user, body, userAgent, now = new Date()) {
     ({
       rows: [row],
     } = await query(
-      `INSERT INTO attendance (user_id, work_date, shift_id, check_in_at, late_minutes, in_lat, in_lng, in_accuracy_m, user_agent)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      `INSERT INTO attendance (user_id, work_date, shift_id, check_in_at, late_minutes, in_lat, in_lng, in_accuracy_m, user_agent, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
         user.id,
         target.workDate,
@@ -281,6 +333,7 @@ async function checkIn(user, body, userAgent, now = new Date()) {
         c.lng,
         c.acc,
         (userAgent || '').slice(0, 300),
+        deviceId || null,
       ],
     ));
   } catch (err) {

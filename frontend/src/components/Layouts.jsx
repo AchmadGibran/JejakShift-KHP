@@ -184,7 +184,7 @@ function BottomNav({ items, label }) {
 export function EmployeeLayout() {
   const isGuide = useMatch('/app/panduan');
   return (
-    <div className="min-h-screen bg-wash pb-28">
+    <div className="min-h-screen bg-wash pb-40">
       <DemoBanner />
       <Header brand={<Logo size="sm" />} />
       <main className={cx('mx-auto p-4', isGuide ? 'w-full max-w-5xl sm:px-6' : 'max-w-xl')}>
@@ -329,7 +329,7 @@ export function OwnerLayout() {
           </div>
         </div>
       )}
-      <div className="min-w-0 flex-1 pb-28 md:pb-0">
+      <div className="min-w-0 flex-1 pb-40 md:pb-24">
         <DemoBanner />
         <Header
           left={

@@ -138,7 +138,7 @@ export default function Payroll() {
           </div>
 
           {/* Ponsel: kartu */}
-          <ul className="space-y-2 md:hidden">
+          <ul className="space-y-2 xl:hidden">
             {data.map((p) => (
               <li key={p.employee.id}>
                 <Card className="!p-3.5">
@@ -189,7 +189,7 @@ export default function Payroll() {
           </ul>
 
           {/* Desktop: tabel */}
-          <Card className="hidden overflow-x-auto !p-0 md:block">
+          <Card className="hidden overflow-x-auto !p-0 xl:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-wash/60">

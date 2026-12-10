@@ -19,8 +19,11 @@ api.interceptors.response.use(
   (err) => {
     const url = err.config?.url || '';
     const isAuthCall = url.includes('/auth/login') || url.includes('/auth/me');
-    if (err.response?.status === 401 && !isAuthCall)
-      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    if (err.response?.status === 401 && !isAuthCall) {
+      // Pesan server (mis. akun dipakai masuk di perangkat lain) ditampilkan lagi di halaman Masuk.
+      const detail = err.response.data?.error?.message || null;
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail }));
+    }
     return Promise.reject(err);
   },
 );

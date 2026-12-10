@@ -116,4 +116,34 @@ export const AI_REASON = {
   IMPOSSIBLE_SPEED: 'Perpindahan lokasi terlalu cepat',
   UNUSUAL_TIME: 'Waktu presensi jauh dari jadwal',
   OUTSIDE_GEOFENCE: 'Di luar area kedai',
+  STATIC_FAKE_GPS: 'Koordinat sama persis dengan presensi sebelumnya',
+  ML_GPS_ANOMALY: 'Pola lokasi janggal menurut model AI',
+  DEVICE_CHANGED: 'Perangkat berbeda dari presensi sebelumnya',
 };
+
+/** 170 -> "2 jam 50 menit", 60 -> "1 jam", 45 -> "45 menit". */
+export function duration(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} menit`;
+  return m ? `${h} jam ${m} menit` : `${h} jam`;
+}
+
+/**
+ * Status keterlambatan satu presensi. Telat mencapai batas alpa ditulis "Alpa", bukan sekadar terlambat.
+ * `rules`: { late_tolerance_min, late_absent_min }.
+ */
+export function lateStatus(lateMinutes, rules) {
+  const late = lateMinutes || 0;
+  if (late >= (rules?.late_absent_min ?? 60))
+    return {
+      tone: 'danger',
+      label: 'Alpa',
+      detail: `Masuk ${duration(late)} setelah shift dimulai`,
+    };
+  if (late > (rules?.late_tolerance_min ?? 20))
+    return { tone: 'warn', label: `Telat ${duration(late)}`, late: true };
+  if (late > 0) return { tone: 'success', label: 'Dalam toleransi' };
+  return { tone: 'success', label: 'Tepat waktu' };
+}

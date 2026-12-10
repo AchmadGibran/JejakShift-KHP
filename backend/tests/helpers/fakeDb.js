@@ -31,6 +31,15 @@ async function query(text, p = []) {
     const u = db.users[p[0]];
     return { rows: u && u.role === 'employee' ? [u] : [] };
   }
+  if (is('UPDATE users SET session_id=$2 WHERE id=$1')) {
+    if (db.users[p[0]]) db.users[p[0]].session_id = p[1];
+    return { rows: [], rowCount: 1 };
+  }
+  if (is('UPDATE users SET session_id=$3 WHERE id=$1 AND session_id=$2')) {
+    const u = db.users[p[0]];
+    if (u && u.session_id === p[1]) u.session_id = p[2];
+    return { rows: [], rowCount: u ? 1 : 0 };
+  }
   if (has('FROM rules'))
     return { rows: Object.entries(db.rules).map(([key, value]) => ({ key, value })) };
   if (is('SELECT s.work_date, sh.id'))
@@ -131,6 +140,7 @@ async function query(text, p = []) {
       in_lat: p[5],
       in_lng: p[6],
       in_accuracy_m: p[7],
+      device_id: p[9] ?? null,
       ai_status: 'pending',
       is_suspicious: false,
       ai_reasons: [],

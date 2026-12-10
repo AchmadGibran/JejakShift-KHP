@@ -9,30 +9,44 @@ export const useAuth = () => useContext(AuthCtx);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Alasan sesi berakhir (mis. akun dipakai di perangkat lain), ditampilkan di halaman Masuk.
+  const [notice, setNotice] = useState(null);
 
   // Sesi ada di cookie httpOnly; satu-satunya cara mengetahuinya adalah bertanya ke server.
   useEffect(() => {
     get('/auth/me')
       .then((r) => setUser(r.data))
-      .catch(() => setUser(null))
+      .catch((e) => {
+        setUser(null);
+        if (e?.response?.data?.error?.code === 'SESSION_REPLACED')
+          setNotice(e.response.data.error.message);
+      })
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    const expire = () => setUser(null);
+    const expire = (e) => {
+      setNotice(e?.detail || 'Sesi berakhir, silakan masuk lagi.');
+      setUser(null);
+    };
     window.addEventListener(SESSION_EXPIRED_EVENT, expire);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
   }, []);
 
   const login = useCallback(async (username, password) => {
     const { data } = await send('post', '/auth/login', { username, password });
+    setNotice(null);
     setUser(data.user);
     return data.user;
   }, []);
   const logout = useCallback(async () => {
     await send('post', '/auth/logout').catch(() => {});
+    setNotice(null);
     setUser(null);
   }, []);
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, notice, login, logout }),
+    [user, loading, notice, login, logout],
+  );
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

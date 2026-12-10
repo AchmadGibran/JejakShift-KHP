@@ -131,6 +131,55 @@ describe('batas presensi keluar & info jendela', () => {
   });
 });
 
+describe('presensi masuk ditutup di batas alpa (telat 60 menit)', () => {
+  test('08:59 masih bisa masuk (telat 59 menit, bukan alpa)', async () => {
+    setup(['2026-12-02', pagi]);
+    const r = await svc.checkIn(U, LOC, '', w('2026-12-02', 8, 59, 30));
+    expect(r.lateMinutes).toBe(59);
+  });
+  test('09:00 ditolak CHECKIN_CLOSED dengan jam tutup yang jelas', async () => {
+    setup(['2026-12-02', pagi]);
+    const e = await fail(svc.checkIn(U, LOC, '', w('2026-12-02', 9, 0)));
+    expect(e.code).toBe('CHECKIN_CLOSED');
+    expect(e.message).toMatch(/09:00 WITA/);
+    expect(e.message).toMatch(/1 jam/);
+  });
+  test('today(): alasan CHECKIN_CLOSED selama shift berjalan, SHIFT_ENDED setelahnya', async () => {
+    setup(['2026-12-02', pagi]);
+    const t = await svc.today('u1', w('2026-12-02', 10));
+    expect(t.canCheckIn).toBe(false);
+    expect(t.reason).toBe('CHECKIN_CLOSED');
+    expect(t.window.closesAt).toBe(w('2026-12-02', 9).toISOString());
+    expect(t.window.shiftEndsAt).toBe(w('2026-12-02', 16).toISOString());
+    expect((await svc.today('u1', w('2026-12-02', 16, 1))).reason).toBe('SHIFT_ENDED');
+  });
+  test('sudah masuk sebelum ditutup: tombol keluar tetap sampai 4 jam setelah shift selesai', async () => {
+    setup(['2026-12-02', pagi]);
+    await svc.checkIn(U, LOC, '', w('2026-12-02', 8, 10));
+    const t = await svc.today('u1', w('2026-12-02', 15));
+    expect(t.canCheckOut).toBe(true);
+    expect(t.reason).toBeNull();
+  });
+  test('batas mengikuti aturan owner (late_absent_min = 90)', async () => {
+    setup(['2026-12-02', pagi]);
+    fake.db.rules.late_absent_min = 90;
+    const r = await svc.checkIn(U, LOC, '', w('2026-12-02', 9, 15));
+    expect(r.lateMinutes).toBe(75);
+  });
+});
+
+describe('perangkat berbeda (indikasi titip presensi)', () => {
+  test('presensi dari perangkat lain ditandai DEVICE_CHANGED; perangkat sama tidak', async () => {
+    setup(['2026-12-02', pagi], ['2026-12-03', pagi], ['2026-12-04', pagi]);
+    await svc.checkIn(U, LOC, { userAgent: 'A', id: 'dev-1' }, w('2026-12-02', 8));
+    const same = await svc.checkIn(U, LOC, { userAgent: 'A', id: 'dev-1' }, w('2026-12-03', 8));
+    expect(same.attendance.aiReasons).not.toContain('DEVICE_CHANGED');
+    const other = await svc.checkIn(U, LOC, { userAgent: 'B', id: 'dev-2' }, w('2026-12-04', 8));
+    expect(other.attendance.aiReasons).toContain('DEVICE_CHANGED');
+    expect(other.attendance.isSuspicious).toBe(true);
+  });
+});
+
 describe('geofence (dihitung lokal)', () => {
   test('di luar radius -> ditandai OUTSIDE_GEOFENCE walau AI hanya memberi hasil wajar', async () => {
     setup(['2026-12-02', pagi]);

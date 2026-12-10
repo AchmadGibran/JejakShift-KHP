@@ -12,6 +12,14 @@ const formatWitaTime = (date) => {
   const d = new Date(new Date(date).getTime() + WITA_MS);
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 };
+/** 170 -> "2 jam 50 menit", 60 -> "1 jam", 45 -> "45 menit" (lebih mudah dibaca daripada ratusan menit). */
+const formatDuration = (minutes) => {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} menit`;
+  return m ? `${h} jam ${m} menit` : `${h} jam`;
+};
 // "HH:MM[:SS]" -> menit sejak 00:00 ("24:00" = 1440)
 const parseHM = (t) => {
   const [h, m] = String(t).split(':');
@@ -56,6 +64,7 @@ module.exports = {
   witaDate,
   witaMonth,
   formatWitaTime,
+  formatDuration,
   parseHM,
   witaToUtc,
   addDays,

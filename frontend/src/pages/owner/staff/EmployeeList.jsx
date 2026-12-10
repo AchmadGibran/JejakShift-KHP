@@ -66,7 +66,7 @@ export default function EmployeeList() {
         />
       ) : (
         <>
-          <ul className="space-y-2 md:hidden">
+          <ul className="space-y-2 lg:hidden">
             {data.map((e) => (
               <li key={e.id}>
                 <Card className={cx('!p-3.5', !e.isActive && 'opacity-70')}>
@@ -101,7 +101,7 @@ export default function EmployeeList() {
               </li>
             ))}
           </ul>
-          <Card className="hidden overflow-x-auto !p-0 md:block">
+          <Card className="hidden overflow-x-auto !p-0 lg:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-wash/60">

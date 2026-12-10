@@ -8,11 +8,12 @@ Aplikasi ini dipakai karyawan untuk presensi dan pengajuan, dan dipakai owner un
 1. Buka alamat aplikasi di browser ponsel.
 2. Isi **username** dan **kata sandi** dari owner, lalu tekan **Masuk**.
 3. Untuk mengganti kata sandi, ketuk lingkaran inisial namamu di kanan atas, lalu pilih **Ganti kata sandi**. Setelah diganti, sesi di perangkat lain otomatis berakhir.
-4. Lupa kata sandi? Minta owner mengatur ulang.
+4. Satu akun karyawan hanya aktif di satu perangkat. Jika kamu masuk di ponsel lain, sesi di ponsel sebelumnya berakhir. Jika kamu tidak merasa masuk di perangkat lain, segera ganti kata sandi dan beri tahu owner.
+5. Lupa kata sandi? Minta owner mengatur ulang.
 
 ### Presensi masuk dan keluar
 1. Buka menu **Beranda**. Jam WITA dan shift hari ini tampil di bagian atas.
-2. Tekan tombol besar **Presensi Masuk**. Tombol aktif mulai 60 menit sebelum shift dimulai sampai shift selesai.
+2. Tekan tombol besar **Presensi Masuk**. Tombol aktif mulai 60 menit sebelum shift dimulai sampai 60 menit setelah shift dimulai. Lewat dari itu presensi masuk ditutup dan hari itu dihitung alpa; jika ada alasan, hubungi owner.
 3. **Lokasi (GPS) wajib aktif.** Izinkan akses lokasi saat diminta. Tanpa lokasi, presensi tidak bisa dicatat.
 4. Setelah selesai bekerja, tekan **Presensi Keluar** di halaman yang sama.
 5. Presensi ganda ditolak. Jika tidak ada jadwal atau di luar jam presensi, aplikasi menampilkan penjelasannya.
@@ -20,7 +21,7 @@ Aplikasi ini dipakai karyawan untuk presensi dan pengajuan, dan dipakai owner un
 ### Keterlambatan dan denda
 - Telat sampai 20 menit tidak didenda (toleransi).
 - Setelah toleransi, denda Rp5.000 untuk setiap kelipatan 10 menit, dibulatkan ke atas. Contoh: telat 31 menit didenda Rp10.000.
-- Telat 60 menit atau lebih dihitung **alpa**, walau presensi tetap tersimpan.
+- Telat 60 menit atau lebih dihitung **alpa**. Karena itu presensi masuk ditutup tepat 60 menit setelah shift dimulai.
 - Nilai-nilai ini ditetapkan owner di menu Pengaturan Aturan.
 
 ### Mengajukan izin, sakit, atau kasbon
@@ -73,7 +74,7 @@ Di tab **Jadwal shift**, tombol **Atur jadwal massal** mengisi banyak hari dan k
 
 ### Presensi dan penandaan janggal
 1. Menu **Presensi** menampilkan seluruh presensi per bulan. Centang **Hanya yang perlu ditinjau** untuk menyaring.
-2. **Perlu ditinjau** berarti presensi tampak janggal: akurasi GPS buruk, lokasi berpindah terlalu cepat, jam jauh dari jadwal, atau di luar radius kedai. Penandaan ini perkiraan, bukan bukti pasti.
+2. **Perlu ditinjau** berarti presensi tampak janggal: akurasi GPS buruk, lokasi berpindah terlalu cepat, di luar radius kedai, atau dilakukan dari **perangkat berbeda** dari biasanya (bisa karena ganti ponsel, bisa karena akun dipakai orang lain). Penandaan ini perkiraan, bukan bukti pasti.
 3. **Valid** berarti presensi diakui dan dihitung seperti biasa. **Tidak valid** berarti hari itu dihitung alpa. Keputusan bisa diubah selama gaji bulan itu belum dikunci.
 4. **Belum dianalisis** berarti layanan analisis sedang tidak tersedia. Presensi tetap tersimpan dan bisa dianalisis ulang.
 

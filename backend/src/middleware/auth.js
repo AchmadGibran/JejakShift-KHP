@@ -1,9 +1,10 @@
 'use strict';
 
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const { query } = require('../db/pool');
-const { unauthenticated, forbidden } = require('../lib/errors');
+const { AppError, unauthenticated, forbidden } = require('../lib/errors');
 
 const { jwtSecret, jwtExpiresIn, cookieName, sessionMaxAgeMs, cookieSameSite, cookieSecure } =
   config.auth;
@@ -18,7 +19,7 @@ async function loadUser(id) {
   const hit = cache.get(id);
   if (hit && hit.exp > Date.now()) return hit.user;
   const { rows } = await query(
-    'SELECT id, role, name, is_active, password_changed_at FROM users WHERE id = $1',
+    'SELECT id, role, name, is_active, password_changed_at, session_id FROM users WHERE id = $1',
     [id],
   );
   const user = rows[0] || null;
@@ -90,6 +91,16 @@ async function authenticate(req, _res, next) {
       throw unauthenticated('Kata sandi akun ini sudah diganti. Silakan masuk lagi.');
     }
 
+    // Satu perangkat aktif per karyawan: login di perangkat lain mengganti session_id, token lama ditolak.
+    if (user.role === 'employee' && user.session_id && payload.sid !== user.session_id) {
+      throw new AppError(
+        401,
+        'SESSION_REPLACED',
+        'Akunmu baru saja dipakai masuk di perangkat lain, jadi sesi di perangkat ini berakhir. ' +
+          'Jika itu bukan kamu, segera ganti kata sandi dan beri tahu owner.',
+      );
+    }
+
     req.user = { id: user.id, role: user.role, name: user.name };
     next();
   } catch (err) {
@@ -102,8 +113,9 @@ const requireRole =
   (req, _res, next) =>
     roles.includes(req.user?.role) ? next() : next(forbidden());
 
-const signToken = (user) =>
-  jwt.sign({ role: user.role, name: user.name }, jwtSecret, {
+/** `sid` (opsional) mengikat token ke sesi aktif karyawan (lihat users.session_id). */
+const signToken = (user, sid) =>
+  jwt.sign({ role: user.role, name: user.name, ...(sid ? { sid } : {}) }, jwtSecret, {
     subject: user.id,
     expiresIn: jwtExpiresIn,
     algorithm: 'HS256',
@@ -122,6 +134,21 @@ const setSessionCookie = (res, token) =>
 
 const clearSessionCookie = (res) => res.clearCookie(cookieName, cookieOptions());
 
+/* Penanda perangkat: nilai acak per browser, disimpan setahun. Tidak dipakai untuk login, hanya untuk
+   menandai presensi yang dilakukan dari perangkat berbeda dari biasanya. */
+const DEVICE_COOKIE = 'khp_device';
+const DEVICE_MAX_AGE_MS = 365 * 24 * 3600 * 1000;
+const DEVICE_ID_RE = /^[0-9a-f-]{36}$/;
+
+/** Mengembalikan id perangkat dari cookie; bila belum ada (atau rusak), membuat yang baru dan memasangnya. */
+function ensureDeviceId(req, res) {
+  const current = readCookie(req, DEVICE_COOKIE);
+  if (current && DEVICE_ID_RE.test(current)) return current;
+  const id = crypto.randomUUID();
+  res.cookie(DEVICE_COOKIE, id, { ...cookieOptions(), maxAge: DEVICE_MAX_AGE_MS });
+  return id;
+}
+
 module.exports = {
   authenticate,
   requireRole,
@@ -130,4 +157,5 @@ module.exports = {
   clearSessionCookie,
   invalidateUser,
   readToken,
+  ensureDeviceId,
 };
