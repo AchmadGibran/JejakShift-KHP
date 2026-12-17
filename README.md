@@ -97,3 +97,30 @@ Belum ada lembur, cicilan kasbon, aplikasi native, mode offline, integrasi POS, 
 cd ai-service
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
+
+---
+
+## Dasbor & Rekomendasi Shift
+
+Dasbor interaktif berbasis **Streamlit** untuk membantu owner Kedai Hitam Putih memantau performa kehadiran, rekap gaji, serta menghasilkan rekomendasi jadwal *shift* bulanan berdasarkan data historis.
+
+- **Tautan Dashboard:** https://dasbor-khp.streamlit.app/
+- **Mode Tema:**`?theme=light` atau `?theme=dark` pada URL
+
+### Fitur Utama
+- **Filter Dinamis & Ringkasan KPI:** Menyaring data operasional berdasarkan Periode Bulan, Nama Karyawan, dan Jenis Shift untuk menampilkan metrik dan visualisasi gafik.
+- **Rekomendasi Jadwal Shift:** Menyusun jadwal bulanan berdasarkan histori ketepatan jam masuk (3 bulan terbaru) dengan filter Bulan/Tahun Target, jumlah personel per *shift* (Pagi/Malam), hari tutup rutin kedai, serta tanggal merah/libur khusus.
+- **Ekspor & Penerapan Jadwal:** Menampilkan tabel jadwal *shift* (`P`, `M`, libur `—`) per karyawan yang dapat diunduh dalam format CSV atau diterapkan langsung ke aplikasi.
+
+### Struktur `dashboard/`
+- `app.py`: Aplikasi utama Streamlit (visualisasi dan rekomendasi)
+- `api_client.py`: Klien HTTP menarik data live dari API backend
+- `requirements.txt`: Dependensi Python
+- `.streamlit/secrets.toml.example`: Template kredensial API (tanpa password asli)
+
+### Cara Menjalankan Dasbor Secara Lokal
+```bash
+cd dashboard
+pip install -r requirements.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # isi URL API, username, dan password owner
+streamlit run app.py
