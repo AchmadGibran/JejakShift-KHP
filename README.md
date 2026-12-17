@@ -97,8 +97,7 @@ Belum ada lembur, cicilan kasbon, aplikasi native, mode offline, integrasi POS, 
 cd ai-service
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
-
----
+```
 
 ## Dasbor & Rekomendasi Shift
 
