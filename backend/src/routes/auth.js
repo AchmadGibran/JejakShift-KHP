@@ -1,7 +1,7 @@
 'use strict';
 
 const router = require('express').Router();
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { createLimiter } = require('../lib/rateLimit');
 const schemas = require('../validators/schemas');
@@ -24,6 +24,7 @@ const loginLimiter = createLimiter({
 router.post('/login', loginLimiter, validate(schemas.login), controller.login);
 router.post('/logout', controller.logout);
 router.get('/me', authenticate, controller.me);
+router.post('/dashboard-token', authenticate, requireRole('owner'), controller.dashboardToken);
 router.post(
   '/change-password',
   authenticate,

@@ -10,6 +10,19 @@ const { jwtSecret, jwtExpiresIn, cookieName, sessionMaxAgeMs, cookieSameSite, co
   config.auth;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+// Token dasbor (Streamlit tim DS): berumur pendek dan HANYA boleh memanggil dua rute di bawah.
+// Dengan begitu token yang terlihat di URL iframe tidak bisa dipakai untuk mengubah gaji, aturan, atau akun.
+const DASHBOARD_SCOPE = 'dashboard';
+const DASHBOARD_TTL_SECONDS = 60 * 60;
+const DASHBOARD_ROUTES = [
+  ['GET', '/api/v1/reports/dashboard'],
+  ['PUT', '/api/v1/schedules'],
+];
+const isDashboardRoute = (req) => {
+  const path = `${req.baseUrl}${req.path}`.replace(/\/+$/, '');
+  return DASHBOARD_ROUTES.some(([method, route]) => req.method === method && path === route);
+};
+
 // Peran, status aktif, dan waktu ganti sandi dibaca dari DB (cache singkat) agar akun yang dinonaktifkan
 // atau sandinya diganti langsung kehilangan akses.
 const cache = new Map();
@@ -84,6 +97,16 @@ async function authenticate(req, _res, next) {
       );
     }
 
+    // Token ber-scope hanya lewat header Authorization, hanya untuk rute dasbor, dan tidak pernah lewat cookie.
+    if (
+      payload.scope &&
+      (payload.scope !== DASHBOARD_SCOPE || viaCookie || !isDashboardRoute(req))
+    ) {
+      throw forbidden(
+        'Token dasbor hanya berlaku untuk membaca data dasbor dan menerapkan jadwal.',
+      );
+    }
+
     const user = await loadUser(payload.sub);
     if (!user || !user.is_active)
       throw unauthenticated('Akun tidak aktif atau tidak ditemukan. Hubungi owner.');
@@ -101,7 +124,7 @@ async function authenticate(req, _res, next) {
       );
     }
 
-    req.user = { id: user.id, role: user.role, name: user.name };
+    req.user = { id: user.id, role: user.role, name: user.name, scope: payload.scope || null };
     next();
   } catch (err) {
     next(err);
@@ -118,6 +141,14 @@ const signToken = (user, sid) =>
   jwt.sign({ role: user.role, name: user.name, ...(sid ? { sid } : {}) }, jwtSecret, {
     subject: user.id,
     expiresIn: jwtExpiresIn,
+    algorithm: 'HS256',
+  });
+
+/** Token terbatas untuk dasbor Streamlit. Hanya diterbitkan untuk owner yang sedang masuk. */
+const signDashboardToken = (user) =>
+  jwt.sign({ role: user.role, name: user.name, scope: DASHBOARD_SCOPE }, jwtSecret, {
+    subject: user.id,
+    expiresIn: DASHBOARD_TTL_SECONDS,
     algorithm: 'HS256',
   });
 
@@ -153,6 +184,8 @@ module.exports = {
   authenticate,
   requireRole,
   signToken,
+  signDashboardToken,
+  DASHBOARD_TTL_SECONDS,
   setSessionCookie,
   clearSessionCookie,
   invalidateUser,
