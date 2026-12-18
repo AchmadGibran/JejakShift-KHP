@@ -6,7 +6,10 @@ const {
   clearSessionCookie,
   readToken,
   ensureDeviceId,
+  signDashboardToken,
+  DASHBOARD_TTL_SECONDS,
 } = require('../middleware/auth');
+const { logAudit } = require('../lib/audit');
 const authService = require('../services/authService');
 
 const login = handler(async (req, res) => {
@@ -31,4 +34,10 @@ const changePassword = handler(async (req, res) => {
   ok(res, { changed: true });
 });
 
-module.exports = { login, logout, me, changePassword };
+/** Token pendek untuk iframe dasbor Streamlit (owner saja; rute dibatasi di middleware/auth.js). */
+const dashboardToken = handler(async (req, res) => {
+  await logAudit(null, req.user.id, 'issue', 'dashboard_token', '');
+  ok(res, { token: signDashboardToken(req.user), expiresIn: DASHBOARD_TTL_SECONDS });
+});
+
+module.exports = { login, logout, me, changePassword, dashboardToken };

@@ -110,3 +110,24 @@ describe('penguncian gaji', () => {
     expect(monthsBetween('2026-12-01', '2026-12-31')).toEqual(['2026-12']);
   });
 });
+
+describe('kunci rate limit global', () => {
+  const jwt = require('jsonwebtoken');
+  const { sessionOrIp } = require('../src/lib/rateLimit');
+  const make = (headers) => ({ headers, ip: '203.0.113.9' });
+  test('token valid -> keranjang per pengguna', () => {
+    const t = jwt.sign({ role: 'owner' }, process.env.JWT_SECRET, { subject: 'abc' });
+    expect(sessionOrIp(make({ authorization: `Bearer ${t}` }))).toBe('user:abc');
+  });
+  test('token palsu atau acak -> jatuh ke IP, tidak bisa dipakai menghindari batas', () => {
+    expect(sessionOrIp(make({ authorization: 'Bearer palsu-1' }))).toBe('ip:203.0.113.9');
+    expect(sessionOrIp(make({ authorization: 'Bearer palsu-2' }))).toBe('ip:203.0.113.9');
+    expect(sessionOrIp(make({}))).toBe('ip:203.0.113.9');
+  });
+  test('token ditandatangani rahasia lain -> IP', () => {
+    const t = jwt.sign({ role: 'owner' }, 'rahasia-lain-rahasia-lain-rahasia-lain!', {
+      subject: 'x',
+    });
+    expect(sessionOrIp(make({ authorization: `Bearer ${t}` }))).toBe('ip:203.0.113.9');
+  });
+});

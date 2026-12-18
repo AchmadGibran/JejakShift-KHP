@@ -1,9 +1,12 @@
 'use strict';
 
-const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const { query } = require('../db/pool');
+
+// Diimpor lambat: middleware/auth memuat modul database yang sama.
+const readToken = (req) => require('../middleware/auth').readToken(req).token;
 
 /**
  * Penyimpanan express-rate-limit di PostgreSQL (tabel rate_limits). Dipakai di produksi karena fungsi
@@ -69,12 +72,22 @@ function createLimiter({ name, windowMs, limit, keyGenerator, message, ...rest }
   });
 }
 
-/** Kunci per sesi (hash token) bila ada, selain itu per IP. Pengguna di balik satu proxy tidak saling menghambat. */
+/**
+ * Kunci per pengguna bila token valid (ditandatangani server), selain itu per IP. Pengguna di balik satu
+ * proxy tidak saling menghambat, dan penyerang tidak bisa lolos dari batas dengan mengganti-ganti header
+ * Authorization palsu (token tak valid selalu jatuh ke keranjang IP-nya).
+ */
 const sessionOrIp = (req) => {
-  const raw = req.headers.authorization || req.headers.cookie || '';
-  return raw
-    ? crypto.createHash('sha256').update(raw).digest('base64url').slice(0, 32)
-    : `ip:${req.ip}`;
+  const token = readToken(req);
+  if (token) {
+    try {
+      const { sub } = jwt.verify(token, config.auth.jwtSecret, { algorithms: ['HS256'] });
+      if (sub) return `user:${sub}`;
+    } catch {
+      /* token tidak valid: hitung sebagai IP */
+    }
+  }
+  return `ip:${req.ip}`;
 };
 
 module.exports = { createLimiter, sessionOrIp, PgStore };

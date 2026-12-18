@@ -18,7 +18,7 @@ Status: **Terpenuhi** = ada dan terbukti berjalan/teruji; **Sebagian** = kode ad
 | FE & BE terpisah via network, Vite, Express `/api/v1`, CSS framework + komponen modern, Axios | Terpenuhi | `frontend/` (Vite, Tailwind, Headless UI, Axios), `backend/` (Express) | Berjalan di lokal; struktur `routes → controllers → services` sesuai handoff |
 | Data persisten PostgreSQL | Terpenuhi | `backend/migrations/*`, seed; tim melihat data tampil dari DB | Migrasi 002 belum dijalankan |
 | Layanan Gen AI diakses lewat backend | Sebagian | `services/chatbotService.js` | Gemini asli belum diuji; FAQ cadangan teruji |
-| Hasil Data Science tampil di fitur relevan | Sebagian | Menu Dasbor (iframe), `/reports/*.csv`, `docs/data_contoh/` | Aplikasi Streamlit tim DS belum ada; grafik 7 hari di Ringkasan berasal dari data aplikasi |
+| Hasil Data Science tampil di fitur relevan | Sebagian | Menu Dasbor (iframe Streamlit, `dashboard/`), `GET /reports/dashboard`, `/reports/*.csv`, `docs/data_contoh/` | Dasbor tersambung langsung ke API lewat token singkat; rekomendasi jadwal dapat diterapkan ke menu Jadwal |
 | Riwayat Gen AI tersimpan di DB | Sebagian | Tabel `chat_sessions`, `chat_messages` | Diuji dengan DB tiruan, belum PostgreSQL |
 | Validasi Joi | Terpenuhi | `validators/schemas.js`, `middleware/validate.js`; `tests/api.test.js` lulus (Jest + Supertest asli) | Uji validasi dengan DB asli (alur setuju/tolak) belum |
 | Kegagalan aplikasi/layanan AI/DS ditangani pesan jelas | Sebagian | `middleware/error.js`, `aiService.js`, `chatbotService.js` | Kegagalan chatbot teruji (tiruan); layanan AI remote belum |

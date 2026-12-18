@@ -35,6 +35,9 @@ exports.monthQuery = Joi.object({
   month: month.optional(),
   employeeId: uuid('Karyawan').optional(),
 });
+exports.dashboardQuery = Joi.object({
+  months: Joi.number().integer().min(1).max(12).default(4).label('Jumlah bulan'),
+});
 exports.monthRequired = Joi.object({ month: month.required() });
 exports.idParam = Joi.object({ id: uuid('ID').required() });
 exports.employeeIdParam = Joi.object({ employeeId: uuid('Karyawan').required() });
@@ -85,7 +88,7 @@ exports.scheduleBulk = Joi.array()
     }),
   )
   .min(1)
-  .max(400)
+  .max(1000)
   .label('Jadwal');
 
 exports.checkin = Joi.object(coord).default({});

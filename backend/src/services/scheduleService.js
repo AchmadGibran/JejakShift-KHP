@@ -28,40 +28,73 @@ async function list(user, { month, employeeId }) {
   }));
 }
 
-/** Mengisi atau menghapus (shiftId = null) jadwal per sel dalam satu transaksi. Bulan terkunci ditolak. */
+/**
+ * Mengisi atau menghapus (shiftId = null) jadwal per sel dalam satu transaksi. Bulan terkunci ditolak.
+ * Dikerjakan per kelompok (bukan per sel) supaya 400+ sel tetap selesai dalam hitungan detik di serverless.
+ * Token dasbor hanya boleh mengatur hari ini dan setelahnya, agar riwayat presensi tidak berubah dari luar.
+ */
 async function bulkUpdate(owner, items) {
+  if (owner.scope === 'dashboard') {
+    const today = time.witaDate();
+    if (items.some((item) => item.date < today)) {
+      throw fieldError('date', 'Dasbor hanya boleh mengatur jadwal mulai hari ini dan setelahnya.');
+    }
+  }
+
   const months = [...new Set(items.map((item) => item.date.slice(0, 7)))];
   for (const month of months) await payroll.assertMonthOpen(month, 'mengubah jadwal bulan itu');
 
-  await tx(async (client) => {
-    for (const item of items) {
-      const employee = await client.query(
-        "SELECT 1 FROM users WHERE id = $1 AND role = 'employee'",
-        [item.userId],
-      );
-      if (!employee.rowCount) throw errors.validation('Karyawan pada jadwal tidak ditemukan.');
+  // Satu sel (karyawan + tanggal) hanya boleh muncul sekali; yang terakhir menang.
+  const cells = [...new Map(items.map((item) => [`${item.userId}|${item.date}`, item])).values()];
+  const setCells = cells.filter((cell) => cell.shiftId !== null);
+  const clearCells = cells.filter((cell) => cell.shiftId === null);
 
-      if (item.shiftId === null) {
-        await client.query('DELETE FROM schedules WHERE user_id = $1 AND work_date = $2', [
-          item.userId,
-          item.date,
-        ]);
-        continue;
-      }
-      const shift = await client.query('SELECT 1 FROM shifts WHERE id = $1 AND is_active', [
-        item.shiftId,
-      ]);
-      if (!shift.rowCount)
+  await tx(async (client) => {
+    const userIds = [...new Set(cells.map((cell) => cell.userId))];
+    const employees = await client.query(
+      "SELECT id FROM users WHERE role = 'employee' AND id = ANY($1::uuid[])",
+      [userIds],
+    );
+    if (employees.rowCount !== userIds.length) {
+      throw errors.validation('Karyawan pada jadwal tidak ditemukan.');
+    }
+
+    const shiftIds = [...new Set(setCells.map((cell) => cell.shiftId))];
+    if (shiftIds.length) {
+      const shifts = await client.query(
+        'SELECT id FROM shifts WHERE is_active AND id = ANY($1::uuid[])',
+        [shiftIds],
+      );
+      if (shifts.rowCount !== shiftIds.length) {
         throw errors.validation('Shift pada jadwal tidak ditemukan atau sudah nonaktif.');
+      }
+    }
+
+    if (clearCells.length) {
       await client.query(
-        `INSERT INTO schedules (user_id, work_date, shift_id) VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, work_date) DO UPDATE SET shift_id = EXCLUDED.shift_id`,
-        [item.userId, item.date, item.shiftId],
+        `DELETE FROM schedules s USING unnest($1::uuid[], $2::date[]) AS d(user_id, work_date)
+          WHERE s.user_id = d.user_id AND s.work_date = d.work_date`,
+        [clearCells.map((cell) => cell.userId), clearCells.map((cell) => cell.date)],
       );
     }
-    await logAudit(client, owner.id, 'bulk_update', 'schedule', '', { count: items.length });
+    if (setCells.length) {
+      await client.query(
+        `INSERT INTO schedules (user_id, work_date, shift_id)
+         SELECT * FROM unnest($1::uuid[], $2::date[], $3::uuid[])
+         ON CONFLICT (user_id, work_date) DO UPDATE SET shift_id = EXCLUDED.shift_id`,
+        [
+          setCells.map((cell) => cell.userId),
+          setCells.map((cell) => cell.date),
+          setCells.map((cell) => cell.shiftId),
+        ],
+      );
+    }
+    await logAudit(client, owner.id, 'bulk_update', 'schedule', '', {
+      count: cells.length,
+      via: owner.scope || 'web',
+    });
   });
-  return { updated: items.length };
+  return { updated: cells.length };
 }
 
 /** Tanggal di antara `from`..`to` yang jatuh pada hari dalam `weekdays` (0 = Minggu). */

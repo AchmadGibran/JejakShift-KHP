@@ -12,7 +12,7 @@ Sukses `{ "success": true, "data": ..., "meta"?: ... }`; gagal `{ "success": fal
 | GET `/auth/me`, POST `/auth/change-password` | semua | Profil; ganti kata sandi (sesi lain berakhir, sesi ini diperbarui) |
 | GET/POST `/employees`, GET/PUT `/employees/:id`, PATCH `/employees/:id/active` | owner | Kelola karyawan |
 | GET `/shifts` (semua); POST/PUT/DELETE `/shifts` | owner | Definisi shift |
-| GET `/schedules?month=&employeeId=`; PUT `/schedules` | GET semua (karyawan: miliknya); PUT owner | Jadwal |
+| GET `/schedules?month=&employeeId=`; PUT `/schedules` (body: **array** `[{userId,date,shiftId|null}]`, maks 1000 sel) | GET semua (karyawan: miliknya); PUT owner | Jadwal |
 | POST `/attendance/check-in`, `/attendance/check-out`, GET `/attendance/today` | karyawan | Presensi |
 | GET `/attendance?month=&employeeId=` | owner semua; karyawan miliknya | Riwayat |
 | POST `/attendance/manual` | owner | Koreksi/isi presensi manual (alasan wajib, ditandai `source=manual`, tercatat di audit) |
@@ -24,7 +24,9 @@ Sukses `{ "success": true, "data": ..., "meta"?: ... }`; gagal `{ "success": fal
 | GET `/payroll?month=`, GET `/payroll/:employeeId?month=` | owner | Ringkasan & rincian |
 | POST `/payroll/finalize`, POST `/payroll/reopen` (`{month}`) | owner | Kunci / buka kunci gaji bulan (snapshot; kunci hanya untuk bulan yang sudah berakhir) |
 | GET `/me/payroll?month=` | karyawan | Slip sendiri |
-| GET `/reports/{attendance,requests,payroll}.csv?month=` | owner | Ekspor untuk Streamlit |
+| GET `/reports/{attendance,requests,payroll}.csv?month=` | owner | Ekspor CSV (Excel/Sheets) |
+| GET `/reports/dashboard?months=4` | owner (boleh token dasbor) | Paket data dasbor Streamlit: karyawan, shift, aturan, hari kerja dengan status/denda/potongan dari mesin gaji, ringkasan gaji per karyawan-bulan. Tanpa koordinat GPS, telepon, atau username |
+| POST `/auth/dashboard-token` | owner (token login biasa) | Token dasbor berumur 1 jam (`scope=dashboard`) untuk iframe Streamlit. Hanya berlaku untuk `GET /reports/dashboard` dan `PUT /schedules` (tanggal hari ini dan setelahnya); rute lain dijawab 403 |
 | POST `/chatbot/ask`, GET `/chatbot/history` | semua | Chatbot panduan (≤ 500 karakter; batas per pengguna per menit) |
 
 Karyawan memakai `dailyWage` (gaji harian); respons gaji memuat `dailyWage` dan `grossPay` (= `dailyWage` × hari terjadwal).

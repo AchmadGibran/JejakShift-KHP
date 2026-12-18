@@ -1,6 +1,6 @@
 'use strict';
 
-const { handler } = require('../lib/http');
+const { handler, ok } = require('../lib/http');
 const { toCsv } = require('../lib/csv');
 const reports = require('../services/reportService');
 
@@ -22,4 +22,6 @@ const payrollCsv = handler(async (req, res) =>
   sendCsv(res, await reports.payroll(req.query.month)),
 );
 
-module.exports = { attendanceCsv, requestsCsv, payrollCsv };
+const dashboard = handler(async (req, res) => ok(res, await reports.dashboard(req.query.months)));
+
+module.exports = { attendanceCsv, requestsCsv, payrollCsv, dashboard };

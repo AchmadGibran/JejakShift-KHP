@@ -1,5 +1,23 @@
 # Catatan perubahan
 
+## v5 — integrasi dasbor Streamlit + pemeriksaan menyeluruh
+**Integrasi**
+- `feat(auth)`: `POST /auth/dashboard-token` menerbitkan token 1 jam (`scope=dashboard`, owner saja). Token ini hanya diterima untuk `GET /reports/dashboard` dan `PUT /schedules` (tanggal hari ini dan setelahnya), tidak lewat cookie, dan mati bila akun dinonaktifkan atau sandi diganti.
+- `feat(report)`: `GET /reports/dashboard` memberi paket data dasbor dengan status harian dan rupiah dari mesin gaji yang sama dengan menu Gaji (koreksi owner, tinjauan presensi, dan bulan terkunci ikut). Tanpa koordinat GPS/telepon/username.
+- `feat(frontend)`: menu Dasbor menyematkan Streamlit dengan token otomatis dan tema yang sama; tombol Muat ulang dan Buka di tab baru.
+- `refactor(dashboard)`: `app.py` 2.035 baris dipecah menjadi paket `khp/` (api, auth, data, roster, theme, plotting, components) + tes pytest; dasbor kini bagian repo ini (`dashboard/`).
+
+**Perbaikan dari pemeriksaan menyeluruh**
+- `fix(dashboard)!`: cache data tidak memakai token sebagai kunci, sehingga setelah satu pengguna masuk, pengunjung lain bisa melihat data gaji selama cache aktif. Kunci cache kini memuat token.
+- `fix(dashboard)!`: login otomatis dari `KHP_USERNAME`/`KHP_PASSWORD` dan form kata sandi dihapus (alamat Streamlit publik tidak boleh membuka data tanpa token, dan kata sandi owner tidak boleh dititipkan ke layanan lain).
+- `fix(dashboard)`: "Terapkan Langsung ke Jadwal" selalu gagal (mengirim `{items: [...]}`, server meminta array); kini benar, meminta konfirmasi, melewati tanggal lampau, dan mengosongkan hari libur agar jadwal sama dengan yang ditampilkan.
+- `fix(dashboard)`: dasbor tidak memperhitungkan koreksi owner dan presensi bertanda tidak valid, tidak memotong gaji izin/sakit yang disetujui, dan menghitung hari ini yang belum selesai sebagai alpa. Kini semua mengikuti server.
+- `fix(dashboard)`: bulan/tahun bawaan rekomendasi kini bulan depan; tanggal memakai WITA dari server (bukan jam server Streamlit); shift digabung berdasarkan id, bukan nama (nama ganda menggandakan baris).
+- `fix(dashboard)`: `st.components.v1.html` (akan dihapus Streamlit) diganti CSS biasa.
+- `perf(jadwal)`: `PUT /schedules` memakai satu kueri per kelompok, bukan 3 kueri per sel (155 sel sebelumnya berisiko melewati batas waktu fungsi Vercel); batas 400 menjadi 1000 sel.
+- `fix(security)`: batas laju global memakai token yang tidak diverifikasi sebagai kunci, sehingga header Authorization palsu yang berganti-ganti menghindari batas dan menggembungkan tabel `rate_limits`. Kini hanya token bertanda tangan valid yang punya keranjang sendiri; selain itu per IP.
+- `fix(validasi)`: pesan galat daftar (`array`) berbahasa Indonesia.
+
 ## v4.3 — masukan advisor (UI/UX & aturan presensi)
 - `feat(presensi)!`: presensi masuk **ditutup** saat keterlambatan mencapai batas alpa (`late_absent_min`, bawaan 60 menit) atau saat shift selesai bila lebih dulu (`CHECKIN_CLOSED`). Beranda menampilkan kartu "Presensi masuk ditutup" beserta jamnya; presensi keluar tetap dibuka sampai 4 jam setelah shift selesai.
 - `feat(ui)`: keterlambatan ditulis dalam jam dan menit ("2 jam 50 menit"), bukan ratusan menit. Telat yang mencapai batas alpa ditulis **Alpa**, bukan "terlambat".

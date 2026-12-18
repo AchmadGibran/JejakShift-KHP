@@ -10,7 +10,7 @@ Owner Kedai Hitam Putih (Bontang) mencatat kehadiran, izin, kasbon, dan potongan
 - **Pengajuan** izin, sakit, kasbon (batas kasbon otomatis) dan **konfirmasi** owner.
 - **Gaji otomatis**: denda telat, alpa, izin/sakit, kasbon; slip yang bisa dicetak; kunci gaji bulanan.
 - Owner: rincian harian per karyawan dengan koreksi beralasan, jadwal massal, pengaturan aturan + peta radius.
-- Tambahan: chatbot panduan (Gemini, FAQ cadangan), ekspor CSV untuk dasbor tim Data Science, mode gelap.
+- Tambahan: chatbot panduan (Gemini, FAQ cadangan), dasbor Streamlit tim Data Science yang tersemat (plus ekspor CSV), mode gelap.
 
 Aturan lengkap (disetujui owner): [`docs/ATURAN.md`](docs/ATURAN.md). Cara pakai: [`docs/PANDUAN.md`](docs/PANDUAN.md).
 
@@ -22,12 +22,13 @@ Browser (React + Vite + Tailwind + Axios)
 Express API ── Joi ── services (mesin gaji = fungsi murni) ──► PostgreSQL (Supabase)
    ├──► Layanan AI penandaan presensi (FastAPI tim AE | stub lokal)
    ├──► Gemini (chatbot; kunci hanya di server; FAQ cadangan)
-   └──► CSV /reports/*.csv ──► Dasbor Streamlit tim DS
+   └──► /reports/dashboard (token singkat) ──► Dasbor Streamlit tim DS (iframe)
 ```
 
 ```
 backend/   Express (CommonJS): routes → controllers → services → db; migrations/, seed/, tests/
 frontend/  React + Vite: pages/ (employee, owner), components/, lib/, content/
+dashboard/ Streamlit tim DS (app.py + paket khp/ + tes pytest), tersemat di menu Dasbor
 docs/      ATURAN, ANALISIS, DEPLOY, PANDUAN, API, DESAIN, kamus_data, TEST_LOG, CHECKLIST_MAPPING, ...
 scripts/   sync-guide.js (menyalin docs/PANDUAN.md ke frontend & backend)
 ```
@@ -99,27 +100,11 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-## Dasbor & Rekomendasi Shift
+## Dasbor & Rekomendasi Shift (tim Data Science)
 
-Dasbor interaktif berbasis **Streamlit** untuk membantu owner Kedai Hitam Putih memantau performa kehadiran, rekap gaji, serta menghasilkan rekomendasi jadwal *shift* bulanan berdasarkan data historis.
+Dasbor **Streamlit** di folder [`dashboard/`](dashboard/README.md) membantu owner memantau kehadiran, potongan gaji, dan menyusun rekomendasi jadwal shift bulanan dari histori ketepatan jam masuk.
 
-- **Tautan Dashboard:** https://dasbor-khp.streamlit.app/
-- **Mode Tema:**`?theme=light` atau `?theme=dark` pada URL
-
-### Fitur Utama
-- **Filter Dinamis & Ringkasan KPI:** Menyaring data operasional berdasarkan Periode Bulan, Nama Karyawan, dan Jenis Shift untuk menampilkan metrik dan visualisasi gafik.
-- **Rekomendasi Jadwal Shift:** Menyusun jadwal bulanan berdasarkan histori ketepatan jam masuk (3 bulan terbaru) dengan filter Bulan/Tahun Target, jumlah personel per *shift* (Pagi/Malam), hari tutup rutin kedai, serta tanggal merah/libur khusus.
-- **Ekspor & Penerapan Jadwal:** Menampilkan tabel jadwal *shift* (`P`, `M`, libur `—`) per karyawan yang dapat diunduh dalam format CSV atau diterapkan langsung ke aplikasi.
-
-### Struktur `dashboard/`
-- `app.py`: Aplikasi utama Streamlit (visualisasi dan rekomendasi)
-- `api_client.py`: Klien HTTP menarik data live dari API backend
-- `requirements.txt`: Dependensi Python
-- `.streamlit/secrets.toml.example`: Template kredensial API (tanpa password asli)
-
-### Cara Menjalankan Dasbor Secara Lokal
-```bash
-cd dashboard
-pip install -r requirements.txt
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # isi URL API, username, dan password owner
-streamlit run app.py
+- Tampil di menu **Dasbor** aplikasi (iframe). Tanpa login terpisah: aplikasi menerbitkan token singkat (1 jam, hanya untuk dasbor) lewat `POST /auth/dashboard-token`.
+- Data dari satu endpoint `GET /reports/dashboard`; angka rupiah dihitung mesin gaji yang sama dengan menu Gaji, jadi dasbor dan aplikasi tidak bisa berselisih.
+- Tombol **Terapkan ke Jadwal Aplikasi** menulis jadwal (hari ini dan setelahnya, setelah konfirmasi) lewat `PUT /schedules`.
+- Detail, cara menjalankan lokal, dan deploy: [`dashboard/README.md`](dashboard/README.md). Tautan produksi: https://dasbor-khp.streamlit.app/

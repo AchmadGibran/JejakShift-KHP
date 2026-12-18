@@ -1,0 +1,9 @@
+[server]
+# Dasbor disematkan di aplikasi KHP lewat iframe; proteksi XSRF bawaan Streamlit tetap aktif.
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

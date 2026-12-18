@@ -17,6 +17,8 @@ const messages = {
   'number.positive': '{{#label}} harus lebih dari 0.',
   'any.only': '{{#label}} berisi nilai yang tidak diizinkan.',
   'object.unknown': '{{#label}} tidak dikenal.',
+  'array.base': '{{#label}} harus berupa daftar.',
+  'array.min': '{{#label}} minimal {{#limit}} data.',
   'array.max': '{{#label}} terlalu banyak (maksimal {{#limit}}).',
 };
 
