@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, FileText, LogIn, LogOut, MapPin } from 'lucide-react';
 import { Alert, Badge, Button, Card, ErrorState, Spinner, useConfirm } from '../../components/ui';
 import ShiftRuler, { clockToMin } from '../../components/ShiftRuler';
+import SelfieCapture from '../../components/SelfieCapture';
 import { useAuth, useToast } from '../../lib/contexts';
 import { useAsync } from '../../lib/hooks';
 import { errorMessage, get, send } from '../../lib/api';
@@ -162,6 +163,8 @@ export default function Home() {
   const [now, setNow] = useState(new Date());
   const [busy, setBusy] = useState(false);
   const [formErr, setFormErr] = useState('');
+  const [selfieOpen, setSelfieOpen] = useState(false);
+  const selfieResolve = useRef(null);
   const load = useCallback(() => get('/attendance/today').then((r) => r.data), []);
   const { data, error, loading, reload } = useAsync(load);
 
@@ -169,6 +172,19 @@ export default function Home() {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  /** Membuka kamera selfie; hasilnya string foto, null (lanjut tanpa foto) atau undefined (batal). */
+  function askSelfie() {
+    return new Promise((resolve) => {
+      selfieResolve.current = resolve;
+      setSelfieOpen(true);
+    });
+  }
+  function finishSelfie(value) {
+    setSelfieOpen(false);
+    selfieResolve.current?.(value);
+    selfieResolve.current = null;
+  }
 
   async function act(kind) {
     if (kind === 'check-out') {
@@ -181,11 +197,18 @@ export default function Home() {
       });
       if (!ok) return;
     }
+    // Verifikasi wajah (opsional, dinyalakan owner): foto diambil dulu sebelum lokasi dibaca.
+    let selfie;
+    if (kind === 'check-in' && data.faceCheck) {
+      selfie = await askSelfie();
+      if (selfie === undefined) return;
+    }
     setBusy(true);
     setFormErr('');
     try {
       const position = await getPosition();
-      const { data: result } = await send('post', `/attendance/${kind}`, position);
+      const payload = selfie ? { ...position, selfie } : position;
+      const { data: result } = await send('post', `/attendance/${kind}`, payload);
       if (kind === 'check-in') {
         const late = result.lateMinutes;
         const at = timeWita(result.attendance.checkInAt);
@@ -193,6 +216,17 @@ export default function Home() {
           `Masuk tercatat ${at} WITA${late > data.lateToleranceMin ? `, terlambat ${duration(late)}` : ''}.`,
         );
         if (result.ai.status === 'unavailable') toast.info(result.ai.message);
+        const face = result.face;
+        if (face?.status === 'matched')
+          toast.success(`Wajah cocok (${Math.round(face.confidence * 100)}%).`);
+        else if (face?.status === 'mismatch')
+          toast.info(
+            'Wajah belum cocok. Presensi tetap tercatat dan ditandai untuk ditinjau owner.',
+          );
+        else if (face?.status === 'skipped')
+          toast.info('Presensi tercatat tanpa foto dan ditandai untuk ditinjau owner.');
+        else if (face?.status === 'unavailable')
+          toast.info('Presensi tercatat, tetapi wajah belum bisa diverifikasi saat ini.');
       } else {
         toast.success(`Keluar tercatat ${timeWita(result.checkOutAt)} WITA. Terima kasih!`);
       }
@@ -314,6 +348,13 @@ export default function Home() {
       )}
 
       <MonthSummary />
+
+      <SelfieCapture
+        open={selfieOpen}
+        onCapture={(photo) => finishSelfie(photo)}
+        onSkip={() => finishSelfie(null)}
+        onCancel={() => finishSelfie(undefined)}
+      />
 
       <Link
         to="/app/pengajuan"

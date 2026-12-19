@@ -91,7 +91,18 @@ exports.scheduleBulk = Joi.array()
   .max(1000)
   .label('Jadwal');
 
-exports.checkin = Joi.object(coord).default({});
+// Foto selfie opsional untuk verifikasi wajah: JPEG base64 yang sudah dikecilkan di ponsel (±40 KB).
+// Tidak pernah disimpan; hanya diteruskan ke layanan AI untuk dicocokkan.
+const SELFIE_MAX_CHARS = 300000;
+exports.SELFIE_MAX_CHARS = SELFIE_MAX_CHARS;
+exports.checkin = Joi.object({
+  ...coord,
+  selfie: Joi.string()
+    .max(SELFIE_MAX_CHARS)
+    .pattern(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .label('Foto'),
+}).default({});
+exports.checkout = Joi.object(coord).default({});
 const hm = Joi.string()
   .pattern(/^([01]\d|2[0-3]):[0-5]\d$/)
   .messages({ 'string.pattern.base': '{{#label}} harus berformat HH:MM.' });
@@ -137,6 +148,7 @@ exports.rules = Joi.object({
   geofence_lat: Joi.number().min(-90).max(90),
   geofence_lng: Joi.number().min(-180).max(180),
   geofence_radius_m: Joi.number().integer().min(10).max(100000),
+  face_check_enabled: Joi.boolean(),
 }).min(1);
 
 exports.chatAsk = Joi.object({

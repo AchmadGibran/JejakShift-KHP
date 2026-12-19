@@ -15,4 +15,6 @@ module.exports = {
   geofence_lat: 0.1337,
   geofence_lng: 117.4753,
   geofence_radius_m: 150,
+  // Verifikasi wajah saat presensi masuk (opsional, mati bawaan). Hanya MENANDAI untuk ditinjau owner, tidak menolak.
+  face_check_enabled: false,
 };

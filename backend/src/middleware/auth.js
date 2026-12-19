@@ -32,7 +32,7 @@ async function loadUser(id) {
   const hit = cache.get(id);
   if (hit && hit.exp > Date.now()) return hit.user;
   const { rows } = await query(
-    'SELECT id, role, name, is_active, password_changed_at, session_id FROM users WHERE id = $1',
+    'SELECT id, role, name, is_active, password_changed_at, session_id, username FROM users WHERE id = $1',
     [id],
   );
   const user = rows[0] || null;
@@ -124,7 +124,13 @@ async function authenticate(req, _res, next) {
       );
     }
 
-    req.user = { id: user.id, role: user.role, name: user.name, scope: payload.scope || null };
+    req.user = {
+      id: user.id,
+      role: user.role,
+      name: user.name,
+      username: user.username,
+      scope: payload.scope || null,
+    };
     next();
   } catch (err) {
     next(err);

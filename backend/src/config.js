@@ -70,6 +70,12 @@ module.exports = {
     mode: process.env.AI_MODE === 'remote' ? 'remote' : 'stub',
     serviceUrl: (process.env.AI_SERVICE_URL || '').replace(/\/$/, ''),
     timeoutMs: 3000,
+    // Verifikasi wajah: model hanya mengenal akun berikut (username = label wajah). Akun lain dilewati.
+    faceLabels: (process.env.FACE_LABELS || 'apridho,gibran,taroqi')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+    faceTimeoutMs: int(process.env.FACE_TIMEOUT_MS, 8000),
   },
 
   chatbot: {

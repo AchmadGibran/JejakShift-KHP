@@ -60,11 +60,11 @@ Tiap ada berkas migrasi baru, jalankan `npm run migrate` lagi dari laptop (Verce
 ## 4. Vercel: frontend
 1. **Add New → Project** → repo yang sama → **Root Directory: `frontend`** (Framework: Vite).
 2. Edit `frontend/vercel.json`: ganti `GANTI-DENGAN-URL-BACKEND.vercel.app` dengan domain backend dari langkah 3, commit, push.
-3. Environment Variables: `VITE_API_BASE_URL=/api/v1` (bawaan, boleh tidak diisi), `VITE_DASHBOARD_URL` = URL dasbor Streamlit, mis. `https://dasbor-khp.streamlit.app` (opsional; harus HTTPS).
+3. Environment Variables: `VITE_API_BASE_URL=/api/v1` (bawaan, boleh tidak diisi), `VITE_DASHBOARD_URL` = URL dasbor Streamlit, mis. `https://jejakshift-dasbor.streamlit.app` (opsional; harus HTTPS).
 4. Deploy, buka domain frontend, masuk dengan akun demo.
 5. Kembali ke proyek backend: pastikan `CORS_ORIGINS` berisi domain frontend ini (bila domain berubah, perbarui lalu redeploy).
 
-`frontend/vercel.json` juga memasang header keamanan: CSP (hanya skrip dari domain sendiri + hash skrip tema), HSTS, `X-Frame-Options: DENY`, `Permissions-Policy` (lokasi hanya untuk situs ini). Bila `VITE_DASHBOARD_URL` bukan `*.streamlit.app`, tambahkan domainnya ke `frame-src`.
+`frontend/vercel.json` juga memasang header keamanan: CSP (hanya skrip dari domain sendiri + hash skrip tema), HSTS, `X-Frame-Options: DENY`, `Permissions-Policy` (lokasi dan kamera hanya untuk situs ini; kamera dipakai verifikasi wajah opsional). Bila `VITE_DASHBOARD_URL` bukan `*.streamlit.app`, tambahkan domainnya ke `frame-src`.
 
 ## 4a. Dasbor Streamlit (tim Data Science)
 1. [share.streamlit.io](https://share.streamlit.io) → **Create app** → repo `AchmadGibran/JejakShift-KHP`, branch `main`, **Main file path `dashboard/app.py`**.
@@ -96,3 +96,7 @@ Catatan: panggilan pertama setelah layanan lama tidak dipakai bisa lambat (cold 
 - **Rate limit** di produksi disimpan di tabel `rate_limits` (dibagi antar-instans serverless). Baris lama dibersihkan otomatis.
 - **Tanpa Vercel?** `docker compose up --build` menjalankan semuanya di satu mesin (nginx meneruskan `/api` ke backend).
 - **Ubin peta** memakai OpenStreetMap; cukup untuk owner yang sesekali mengatur radius. Bila trafik besar, pakai penyedia ubin berbayar.
+
+
+## Verifikasi wajah (opsional)
+Saklar ada di Pengaturan Aturan dan **mati bawaan**. Syarat agar berfungsi: `AI_MODE=remote` dan `AI_SERVICE_URL` mengarah ke `khp-ai` (yang memuat `/v1/attendance/face-verify`). Daftar akun yang dikenali model diatur lewat env `FACE_LABELS` (pisahkan koma, bawaan `apridho,gibran,taroqi`); batas waktu panggilan lewat `FACE_TIMEOUT_MS` (bawaan 8000). Foto tidak disimpan. Uji dulu di ponsel sebelum dinyalakan untuk semua orang.

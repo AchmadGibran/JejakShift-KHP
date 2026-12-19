@@ -60,6 +60,11 @@ async function query(text, p = []) {
     db.audit.push({ action: p[1], entity: p[2], entity_id: p[3] });
     return { rows: [] };
   }
+  if (is('SELECT a.*, sh.start_time, sh.end_time, sh.crosses_midnight FROM attendance a')) {
+    const a = db.attendance.find((x) => x.id === p[0]);
+    const sh = a && db.schedules.map((x) => x.shift).find((s) => s && s.id === a.shift_id);
+    return { rows: a ? [{ ...(sh || {}), ...a }] : [] };
+  }
   if (is('SELECT a.*, sh.start_time, sh.end_time FROM attendance a')) {
     const shiftOf = (id) => db.schedules.map((x) => x.shift).find((sh) => sh && sh.id === id) || {};
     return {

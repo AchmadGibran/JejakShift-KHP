@@ -74,7 +74,7 @@ Di tab **Jadwal shift**, tombol **Atur jadwal massal** mengisi banyak hari dan k
 
 ### Presensi dan penandaan janggal
 1. Menu **Presensi** menampilkan seluruh presensi per bulan. Centang **Hanya yang perlu ditinjau** untuk menyaring.
-2. **Perlu ditinjau** berarti presensi tampak janggal: akurasi GPS buruk, lokasi berpindah terlalu cepat, di luar radius kedai, atau dilakukan dari **perangkat berbeda** dari biasanya (bisa karena ganti ponsel, bisa karena akun dipakai orang lain). Penandaan ini perkiraan, bukan bukti pasti.
+2. **Perlu ditinjau** berarti presensi tampak janggal: akurasi GPS buruk, lokasi berpindah terlalu cepat, di luar radius kedai, wajah di foto selfie tidak cocok dengan akun (bila verifikasi wajah dinyalakan), atau dilakukan dari **perangkat berbeda** dari biasanya (bisa karena ganti ponsel, bisa karena akun dipakai orang lain). Penandaan ini perkiraan, bukan bukti pasti.
 3. **Valid** berarti presensi diakui dan dihitung seperti biasa. **Tidak valid** berarti hari itu dihitung alpa. Keputusan bisa diubah selama gaji bulan itu belum dikunci.
 4. **Belum dianalisis** berarti layanan analisis sedang tidak tersedia. Presensi tetap tersimpan dan bisa dianalisis ulang.
 
@@ -94,6 +94,8 @@ Buka lewat tombol **Rincian** di menu Karyawan & Jadwal atau Gaji, atau tombol *
 
 ### Pengaturan aturan
 Menu **Pengaturan Aturan** mengatur toleransi, kelipatan, denda keterlambatan, batas telat menjadi alpa, denda alpa, dan kapan presensi dibuka. Kotak **Coba hitung denda** membantu memeriksa hasil sebelum disimpan. Di bagian bawah ada peta area kedai: geser penanda atau ketuk peta untuk menentukan titik, atur radius, atau tekan **Pakai lokasi saya sekarang**, lalu simpan. Presensi di luar radius hanya ditandai untuk ditinjau, tidak ditolak.
+
+**Verifikasi wajah (eksperimental)** bisa dinyalakan di menu yang sama lewat kotak **Aktifkan saat presensi masuk**. Setelah menyala, karyawan yang dikenali model diminta foto selfie dari kamera depan sebelum presensi masuk. Foto dicocokkan dengan akunnya lalu dibuang, tidak disimpan. Bila wajah tidak cocok, tidak terdeteksi, atau karyawan memilih presensi tanpa foto, presensi tetap tercatat dan hanya ditandai **Perlu ditinjau**; alasannya tampil di menu Presensi. Bila layanan AI sedang mati, presensi tetap tercatat dan tidak ditandai. Akun yang belum dikenali model tidak diminta foto. Saklar ini mati secara bawaan.
 
 ### Dasbor dan ekspor data
 Menu **Dasbor & Ekspor** menampilkan dasbor analitik dari tim Data Science (bila sudah tersambung) dan tombol unduh CSV bulanan untuk presensi, pengajuan, dan gaji.

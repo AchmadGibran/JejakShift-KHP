@@ -3,6 +3,7 @@
 const { query } = require('../db/pool');
 const { getRules } = require('./rulesService');
 const { assertMonthOpen } = require('./payrollService');
+const config = require('../config');
 const ai = require('./aiService');
 const errors = require('../lib/errors');
 const time = require('../lib/time');
@@ -202,8 +203,44 @@ function requireLocation(body) {
   }
 }
 
-/** Menyimpan hasil penandaan AI + jarak geofence. Penandaan tidak pernah menggagalkan presensi. */
-async function analyzeAndStore(attendance, shiftStart, rules) {
+/** Alasan yang hanya informasi (tidak membuat presensi ditandai untuk ditinjau owner). */
+const INFORMATIONAL_REASONS = new Set(['FACE_UNAVAILABLE']);
+
+/** Verifikasi wajah berlaku bila owner menyalakannya DAN akun ini termasuk yang dikenali model. */
+const faceCheckApplies = (rules, user) =>
+  !!rules.face_check_enabled &&
+  !!user?.username &&
+  config.ai.faceLabels.includes(String(user.username).toLowerCase());
+
+/** Dipakai endpoint /attendance/today agar aplikasi tahu perlu membuka kamera atau tidak. */
+const faceCheckFor = async (user) => faceCheckApplies(await getRules(), user);
+
+/** Ringkasan untuk karyawan (tanpa menyebut siapa yang dikira model) dan alasan untuk owner. */
+function summarizeFace(outcome) {
+  if (!outcome) return { reason: null, face: { status: 'skipped', confidence: null } };
+  if (outcome.status === 'unavailable')
+    return {
+      reason: 'FACE_UNAVAILABLE',
+      face: { status: 'unavailable', confidence: null },
+    };
+  if (outcome.status === 'invalid')
+    return { reason: 'FACE_NOT_DETECTED', face: { status: 'mismatch', confidence: null } };
+  const { result } = outcome;
+  const reason = ai.faceReasonOf(result);
+  return {
+    reason,
+    face: {
+      status: reason ? 'mismatch' : 'matched',
+      confidence: Math.round(result.confidence * 100) / 100,
+    },
+  };
+}
+
+/**
+ * Menyimpan hasil penandaan AI + jarak geofence. Penandaan tidak pernah menggagalkan presensi.
+ * `face`: {selfie, username} bila verifikasi wajah berlaku untuk presensi ini, selain itu null.
+ */
+async function analyzeAndStore(attendance, shiftStart, rules, face = null) {
   const { rows: previous } = await query(
     `SELECT check_in_at, in_lat, in_lng, device_id FROM attendance
       WHERE user_id = $1 AND check_in_at < $2 AND in_lat IS NOT NULL ORDER BY check_in_at DESC LIMIT 1`,
@@ -232,11 +269,33 @@ async function analyzeAndStore(attendance, shiftStart, rules) {
     lng: rules.geofence_lng,
     radiusM: rules.geofence_radius_m,
   };
-  const outcome = await ai.analyze(input, { geofence });
+  // Analisis lokasi dan verifikasi wajah berjalan bersamaan agar presensi tidak menunggu dua kali.
+  const faceJob =
+    face && face.selfie
+      ? ai.verifyFace({
+          attendanceId: attendance.id,
+          expectedEmployeeId: face.username,
+          imageBase64: face.selfie,
+        })
+      : null;
+  const [outcome, faceOutcome] = await Promise.all([ai.analyze(input, { geofence }), faceJob]);
   const result = outcome.result;
 
   // Geofence dihitung lokal (tetap berlaku bila layanan AI remote tidak tersedia).
   const reasons = new Set(result?.reasons || []);
+  // Hasil wajah dari presensi ini tidak boleh hilang saat owner menganalisis ulang lokasi.
+  for (const r of attendance.ai_reasons || []) if (String(r).startsWith('FACE_')) reasons.add(r);
+  let faceSummary = null;
+  if (face) {
+    if (!face.selfie) {
+      reasons.add('FACE_NOT_PROVIDED');
+      faceSummary = { status: 'skipped', confidence: null };
+    } else {
+      const s = summarizeFace(faceOutcome);
+      if (s.reason) reasons.add(s.reason);
+      faceSummary = s.face;
+    }
+  }
   let distanceM = null;
   let inRadius = null;
   if (geofence.enabled && attendance.in_lat != null) {
@@ -252,8 +311,9 @@ async function analyzeAndStore(attendance, shiftStart, rules) {
   if (prevDevice && attendance.device_id && prevDevice !== attendance.device_id) {
     reasons.add('DEVICE_CHANGED');
   }
-  const suspicious = !!result?.isSuspicious || reasons.size > 0;
-  const score = result?.score ?? (reasons.size ? 0.45 : null);
+  const flagged = [...reasons].filter((r) => !INFORMATIONAL_REASONS.has(r));
+  const suspicious = !!result?.isSuspicious || flagged.length > 0;
+  const score = result?.score ?? (flagged.length ? 0.45 : null);
   const { rows } = await query(
     `UPDATE attendance SET ai_status = $2, is_suspicious = $3, ai_score = $4, ai_reasons = $5,
             in_distance_m = $6, in_radius = $7, ai_checked_at = now()
@@ -268,7 +328,7 @@ async function analyzeAndStore(attendance, shiftStart, rules) {
       inRadius,
     ],
   );
-  return { ...outcome, row: rows[0] };
+  return { ...outcome, row: rows[0], face: faceSummary };
 }
 
 /** `device`: { userAgent, id } dari controller (id = cookie penanda perangkat), atau string user agent. */
@@ -341,10 +401,18 @@ async function checkIn(user, body, device, now = new Date()) {
       throw errors.conflict('ALREADY_CHECKED_IN', 'Kamu sudah presensi masuk hari ini.');
     throw err;
   }
-  const analysis = await analyzeAndStore(row, target.start, rules);
+  const analysis = await analyzeAndStore(
+    row,
+    target.start,
+    rules,
+    faceCheckApplies(rules, user)
+      ? { selfie: body.selfie, username: String(user.username).toLowerCase() }
+      : null,
+  );
   return {
     attendance: toAttendanceDto(analysis.row),
     ai: { status: analysis.status, message: analysis.message || null },
+    face: analysis.face,
     lateMinutes,
   };
 }
@@ -513,6 +581,8 @@ async function reanalyze(id) {
 
 module.exports = {
   CHECKOUT_GRACE_MIN,
+  faceCheckFor,
+  faceCheckApplies,
   resolveCheckInTarget,
   today,
   checkIn,
