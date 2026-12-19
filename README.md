@@ -43,7 +43,7 @@ npm install
 npm run migrate && npm run seed           # skema + DATA CONTOH (menimpa isi tabel)
 npm run dev                               # web http://localhost:5173 (API :4000 lewat proxy, Swagger :4000/api/docs)
 ```
-Akun demo: `owner`, `raka`, `sari`, `dimas`, `nia`, `bayu`; kata sandi = `DEMO_PASSWORD` yang kamu isi.
+Akun demo: `owner`, `raka`, `sari`, `apridho`, `gibran`, `taroqi`; kata sandi = `DEMO_PASSWORD` yang kamu isi.
 
 Dengan Docker: `cp .env.example .env` (isi `JWT_SECRET`, `DEMO_PASSWORD`) lalu `docker compose up --build` → `http://localhost:8080`.
 
