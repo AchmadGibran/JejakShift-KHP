@@ -1,4 +1,5 @@
 import {
+  AI_REASON,
   addMonths,
   dateLabel,
   duration,
@@ -53,5 +54,19 @@ describe('durasi & status telat', () => {
   test('dalam toleransi & tepat waktu', () => {
     expect(lateStatus(10, rules).label).toBe('Dalam toleransi');
     expect(lateStatus(0, rules).label).toBe('Tepat waktu');
+  });
+});
+
+describe('label alasan verifikasi wajah', () => {
+  test.each([
+    'FACE_MISMATCH',
+    'FACE_UNKNOWN',
+    'FACE_LOW_CONFIDENCE',
+    'FACE_NOT_DETECTED',
+    'FACE_NOT_PROVIDED',
+    'FACE_UNAVAILABLE',
+  ])('%s punya label bahasa Indonesia', (code) => {
+    expect(AI_REASON[code]).toBeTruthy();
+    expect(AI_REASON[code]).not.toBe(code);
   });
 });

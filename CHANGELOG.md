@@ -1,13 +1,25 @@
 # Catatan perubahan
 
+## v5.1 — verifikasi wajah opsional saat presensi masuk
+
+- `feat(presensi)`: owner dapat menyalakan **Verifikasi wajah (eksperimental)** di Pengaturan Aturan (`face_check_enabled`, mati bawaan). Karyawan yang dikenali model (`FACE_LABELS`, bawaan `apridho,gibran,taroqi`) diminta foto selfie dari kamera depan; server meneruskannya ke `POST /v1/attendance/face-verify` layanan AI bersamaan dengan analisis lokasi.
+- Hasil hanya **menandai** presensi untuk ditinjau (`FACE_MISMATCH`, `FACE_UNKNOWN`, `FACE_LOW_CONFIDENCE`, `FACE_NOT_DETECTED`, `FACE_NOT_PROVIDED`), tidak pernah menolak. Layanan AI mati menghasilkan `FACE_UNAVAILABLE` yang hanya informasi. Analisis ulang oleh owner mempertahankan alasan `FACE_*`.
+- Privasi: foto tidak disimpan, tidak dicatat di log, dan tidak dikembalikan ke klien; respons ke karyawan tidak menyebut siapa yang dikira model.
+- `feat(frontend)`: komponen `SelfieCapture` (kamera depan, foto dikecilkan ±480 px JPEG), pilihan presensi tanpa foto bila kamera ditolak, label alasan bahasa Indonesia.
+- `fix(deploy)`: `Permissions-Policy` frontend diubah dari `camera=()` ke `camera=(self)` agar kamera bisa dipakai.
+- `chore(api)`: `POST /attendance/check-in` memakai batas body 400 KB (rute lain tetap 50 KB); `req.user` kini memuat `username`.
+
 ## v5 — integrasi dasbor Streamlit + pemeriksaan menyeluruh
+
 **Integrasi**
+
 - `feat(auth)`: `POST /auth/dashboard-token` menerbitkan token 1 jam (`scope=dashboard`, owner saja). Token ini hanya diterima untuk `GET /reports/dashboard` dan `PUT /schedules` (tanggal hari ini dan setelahnya), tidak lewat cookie, dan mati bila akun dinonaktifkan atau sandi diganti.
 - `feat(report)`: `GET /reports/dashboard` memberi paket data dasbor dengan status harian dan rupiah dari mesin gaji yang sama dengan menu Gaji (koreksi owner, tinjauan presensi, dan bulan terkunci ikut). Tanpa koordinat GPS/telepon/username.
 - `feat(frontend)`: menu Dasbor menyematkan Streamlit dengan token otomatis dan tema yang sama; tombol Muat ulang dan Buka di tab baru.
 - `refactor(dashboard)`: `app.py` 2.035 baris dipecah menjadi paket `khp/` (api, auth, data, roster, theme, plotting, components) + tes pytest; dasbor kini bagian repo ini (`dashboard/`).
 
 **Perbaikan dari pemeriksaan menyeluruh**
+
 - `fix(dashboard)!`: cache data tidak memakai token sebagai kunci, sehingga setelah satu pengguna masuk, pengunjung lain bisa melihat data gaji selama cache aktif. Kunci cache kini memuat token.
 - `fix(dashboard)!`: login otomatis dari `KHP_USERNAME`/`KHP_PASSWORD` dan form kata sandi dihapus (alamat Streamlit publik tidak boleh membuka data tanpa token, dan kata sandi owner tidak boleh dititipkan ke layanan lain).
 - `fix(dashboard)`: "Terapkan Langsung ke Jadwal" selalu gagal (mengirim `{items: [...]}`, server meminta array); kini benar, meminta konfirmasi, melewati tanggal lampau, dan mengosongkan hari libur agar jadwal sama dengan yang ditampilkan.
@@ -19,6 +31,7 @@
 - `fix(validasi)`: pesan galat daftar (`array`) berbahasa Indonesia.
 
 ## v4.3 — masukan advisor (UI/UX & aturan presensi)
+
 - `feat(presensi)!`: presensi masuk **ditutup** saat keterlambatan mencapai batas alpa (`late_absent_min`, bawaan 60 menit) atau saat shift selesai bila lebih dulu (`CHECKIN_CLOSED`). Beranda menampilkan kartu "Presensi masuk ditutup" beserta jamnya; presensi keluar tetap dibuka sampai 4 jam setelah shift selesai.
 - `feat(ui)`: keterlambatan ditulis dalam jam dan menit ("2 jam 50 menit"), bukan ratusan menit. Telat yang mencapai batas alpa ditulis **Alpa**, bukan "terlambat".
 - `feat(auth)`: satu perangkat aktif per akun karyawan. Login di perangkat lain mengakhiri sesi sebelumnya (`SESSION_REPLACED`) dan halaman Masuk menjelaskan alasannya. Keluar juga mencabut sesi di server. Owner tetap bisa memakai laptop dan ponsel bersamaan.
@@ -30,11 +43,13 @@
 - `chore(db)`: migrasi `007_single_session_device.sql` (`users.session_id`, `attendance.device_id`). **Wajib dijalankan sebelum deploy.**
 
 ## v4.2
+
 - `feat(ai)`: layanan AI (`ai-service`) siap di-deploy ke Vercel sebagai proyek ketiga (`.python-version`, `.vercelignore`); versi `scikit-learn` dikunci ke 1.9.1 sesuai model `model_gps.joblib`.
 - `feat(ai)`: backend mengirim pengaturan geofence (aktif/tidak, titik, radius) ke layanan AI. Bila owner mematikan geofence, layanan AI tidak menandai presensi hanya karena jauh dari kedai; radius 150 m tidak lagi tertanam di kode.
 - `docs`: langkah deploy layanan AI di `docs/DEPLOY.md` (bagian 4b).
 
 ## v4.1
+
 - `fix(shift)`: shift dengan jam selesai lebih awal dari jam mulai (mis. 23:00–07:00) otomatis dihitung lewat tengah malam. Sebelumnya, bila centang "lewat tengah malam" terlupa, presensi masuk tidak pernah terbuka. Centang di form shift dihapus.
 - `fix(presensi)`: presensi keluar dibatasi sampai 4 jam setelah shift selesai (`CHECKOUT_CLOSED`), agar presensi yang lupa ditutup tidak tertutup keesokan harinya dengan jam yang salah.
 - `feat(presensi)`: Beranda menjelaskan alasan tombol mati: jam presensi dibuka, shift sudah selesai, atau batas keluar lewat (`/attendance/today` kini mengirim `window` dan `reason` yang lebih rinci).
@@ -43,12 +58,15 @@
 - `fix(requests)`: pengajuan izin/sakit yang dikirim bersamaan tidak bisa lolos cek tumpang tindih (kunci per karyawan).
 
 ## v4 — Supabase + Vercel, pengerasan keamanan, desain ulang
+
 **Deploy & database**
+
 - `feat(db)`: dukungan Supabase: TLS dengan verifikasi CA (`DATABASE_CA_CERT`), ukuran pool menyesuaikan serverless, migrasi per berkas dalam transaksi + kunci advisory.
 - `feat(db)`: migrasi `006_security_hardening.sql`: RLS di semua tabel + cabut akses `anon`/`authenticated` (Data API Supabase tertutup), `users.password_changed_at`, tabel `rate_limits`, indeks kueri bulanan.
 - `chore(deploy)`: Vercel untuk frontend (`frontend/vercel.json`: rewrite `/api`, CSP ditegakkan, HSTS) dan backend (`backend/vercel.json`, region `sin1`). Render/Netlify dihapus. Docker: nginx meneruskan `/api` ke backend.
 
 **Keamanan**
+
 - `feat(auth)!`: sesi pindah dari `localStorage` ke cookie `httpOnly` + `SameSite=Strict`; header `X-Requested-With` wajib untuk perubahan data via cookie (CSRF); `POST /auth/logout`.
 - `feat(auth)`: ganti sandi (sendiri atau oleh owner) mengakhiri semua sesi lama.
 - `feat(security)`: rate limit disimpan di PostgreSQL di produksi; limiter global per sesi.
@@ -57,20 +75,24 @@
 - `fix(chatbot)`: model bawaan `gemini-3.5-flash` (`gemini-2.0-flash` sudah dimatikan Google); FAQ tidak lagi menyebut presensi boleh tanpa lokasi.
 
 **Aturan**
+
 - `docs`: seluruh aturan berstatus disetujui owner (`docs/ATURAN.md` menggantikan `ASUMSI.md`); label "Asumsi tim" dihapus dari Pengaturan Aturan.
 - `feat(payroll)`: peringatan bila denda + kasbon > 50% upah (PP 36/2021 Pasal 65); angka tidak diubah otomatis.
 - `docs`: `ANALISIS.md` (kelayakan jangka panjang, risiko hukum, audit keamanan), `DEPLOY.md`.
 
 **UI/UX**
+
 - `feat(ui)`: unsur khas ubin hitam-putih; Beranda karyawan baru (jam, shift + status dalam satu kartu); owner punya navigasi bawah di ponsel dengan lencana jumlah pengajuan; tabel menjadi kartu di layar kecil; presensi dikelompokkan per tanggal; menu akun; pemilih bulan dengan tombol sebelum/berikut; ikon aplikasi & manifest.
 - `fix(ui)`: teks yang salah (izin/sakit disetujui "tanpa potongan" → potong 1 hari tanpa denda); info ganda dihapus (catatan DATA CONTOH berulang, hint jadwal dobel, ringkasan ganda); slip hanya menampilkan potongan yang ada dan hari yang sudah berlangsung; panduan karyawan hanya menampilkan bab karyawan.
 
 **Struktur kode**
+
 - `refactor(backend)`: controller tipis; seluruh SQL dan aturan bisnis di `services/` (baru: `authService`, `employeeService`, `requestService`, `scheduleService`, `shiftService`, `reportService`); konfigurasi dikelompokkan (`config.db`, `config.auth`, `config.ai`, `config.chatbot`); seluruh berkas diformat Prettier.
 - `chore`: `docs/PANDUAN.md` satu sumber, disalin oleh `npm run sync:guide` (dicek di CI).
 - `test`: `tests/security.test.js` (cookie + CSRF, sesi setelah ganti sandi, SSL Supabase, kunci gaji) dan tes batas 50%.
 
 ## v3 — aturan gaji disederhanakan, lokasi wajib, peta radius, keamanan
+
 - `feat(payroll)!`: izin/sakit disetujui dipotong 1 hari gaji tanpa denda; izin ditolak = alpa (1 hari + denda). Opsi `approved_*_deduct`, `absence_deduction_mode`, `absence_fixed_amount`, `late_calc_mode` dihapus (rumus tetap).
 - `feat(payroll)!`: telat ≥ 60 menit (`late_absent_min`) dicatat alpa. Presensi ditandai "Tidak valid" oleh owner = alpa.
 - `feat(payroll)`: `earnedDays`, `earnedPay`, `accruedNet` (gaji sementara) dan `kasbonItems` (alasan kasbon) di hasil gaji; tampil di slip & Beranda karyawan.
@@ -79,6 +101,7 @@
 - `fix(security)`: JWT HS256 terkunci, rahasia produksi ≥ 32 karakter, Swagger mati di produksi, `Cache-Control: no-store`, limiter login per IP+username, header keamanan frontend (`public/_headers`), `npm audit` di CI.
 
 ## Mode gelap, penggaris shift, dan isi halaman lebih padat
+
 - `feat(ui): mode gelap` — token warna menjadi variabel CSS (terang/gelap); tombol di header dan halaman masuk; pilihan tersimpan dan mengikuti sistem; tanpa kedip; cetak slip tetap terang. Dokumen: `docs/DESAIN.md`.
 - `feat(ui): penggaris shift` — komponen `ShiftRuler` di Beranda karyawan dan panel "Hari ini di kedai" pada Ringkasan owner.
 - `feat(owner): Ringkasan` — panel "Hari ini di kedai" dan "Menunggu keputusan"; `feat(karyawan): Beranda` — kartu "Bulan ini".
@@ -86,6 +109,7 @@
 - `fix(a11y): batas kolom isian` minimal 3:1 di kedua mode.
 
 ## Detail karyawan, jadwal massal, batas kasbon, konfirmasi, dan penyegaran UI
+
 - `feat(owner): halaman Detail karyawan` — tabel bulanan per karyawan (shift, jam masuk/keluar, status, potongan harian/denda/penalti/total); status Hadir/Izin/Sakit/Alpa/Libur dapat diubah owner dengan alasan; tanggal setelah hari ini dan bulan terkunci tidak bisa diubah. Tombol Koreksi di Presensi dan Rincian di Gaji mengarah ke halaman ini. Migrasi `004_day_override_shift_active.sql`.
 - `feat(schedule): atur jadwal massal` — `POST /schedules/apply` (karyawan × rentang × hari dalam pekan × shift/kosongkan); `PATCH /shifts/{id}/active` menonaktifkan shift sekaligus mengosongkan jadwal mendatang. Data contoh kini 2 shift (Pagi, Malam 16:00–01:00).
 - `feat(kasbon)!: batas kasbon = hari hadir × gaji harian − kasbon aktif` — aturan `max_kasbon` dihapus; `GET /requests/kasbon-limit` untuk formulir karyawan.
@@ -94,6 +118,7 @@
 - `feat(payroll)!: alpa diperlakukan sama dengan izin ditolak` — potongan harian + Rp25.000; key `rejectedLeavePenalties` → `absencePenalties`.
 
 ## Gaji harian & penataan struktur kode
+
 - `feat(payroll)!: gaji per hari kerja` — gaji bulan = `daily_wage` × hari terjadwal; seluruh angka bilangan bulat (tanpa pembagian/pecahan). Mode potongan alpa `daily_prorata` → `daily_wage`. Migrasi `003_daily_wage.sql` (menggantikan `users.base_salary`; data lama diperkirakan 26 hari, dibulatkan Rp5.000).
 - `refactor(api): pisahkan routes → controllers → services` — satu berkas route per sumber daya, controller tipis, tanpa `router.use(authenticate)` global (alamat tak dikenal kembali 404).
 - `refactor(payroll): tulis ulang mesin potongan` — struktur modular, JSDoc, tanpa pembulatan tersisa.
@@ -104,7 +129,9 @@
 **Setelah menimpa file:** `npm install`, `npm run migrate` (menerapkan 003), lalu `npm run seed` agar data contoh memakai gaji harian (skenario emas Raka tetap Rp2.635.000), dan `npm run format` sekali.
 
 ## Perbaikan hasil audit mendalam
+
 Usulan pesan commit (Conventional Commits):
+
 - `fix(attendance): tampilkan tombol presensi keluar untuk shift malam setelah lewat 00:00`
 - `fix(auth): periksa status aktif akun di setiap permintaan; nonaktif berlaku seketika`
 - `fix(chatbot): pencocokan FAQ berskor + kata kunci bertingkat; tolak pertanyaan di luar konteks`

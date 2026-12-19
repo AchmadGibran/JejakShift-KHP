@@ -35,6 +35,8 @@ app.use(
     exposedHeaders: ['Content-Disposition'],
   }),
 );
+// Presensi masuk membawa foto selfie (base64, ±40 KB setelah dikecilkan); rute lain tetap dibatasi 50 KB.
+app.use('/api/v1/attendance/check-in', express.json({ limit: '400kb' }));
 app.use(express.json({ limit: '50kb' }));
 
 // Data gaji/presensi bersifat pribadi: jangan disimpan cache browser atau proxy.

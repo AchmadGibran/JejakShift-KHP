@@ -119,6 +119,12 @@ export const AI_REASON = {
   STATIC_FAKE_GPS: 'Koordinat sama persis dengan presensi sebelumnya',
   ML_GPS_ANOMALY: 'Pola lokasi janggal menurut model AI',
   DEVICE_CHANGED: 'Perangkat berbeda dari presensi sebelumnya',
+  FACE_MISMATCH: 'Wajah tidak cocok dengan akun ini',
+  FACE_UNKNOWN: 'Wajah tidak dikenali',
+  FACE_LOW_CONFIDENCE: 'Kecocokan wajah rendah',
+  FACE_NOT_DETECTED: 'Wajah tidak terdeteksi pada foto',
+  FACE_NOT_PROVIDED: 'Presensi tanpa foto wajah',
+  FACE_UNAVAILABLE: 'Verifikasi wajah tidak tersedia saat presensi',
 };
 
 /** 170 -> "2 jam 50 menit", 60 -> "1 jam", 45 -> "45 menit". */

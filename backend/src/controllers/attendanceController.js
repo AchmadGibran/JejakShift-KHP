@@ -13,7 +13,12 @@ const checkOut = handler(async (req, res) =>
   ok(res, await attendance.checkOut(req.user, req.body)),
 );
 
-const today = handler(async (req, res) => ok(res, await attendance.today(req.user.id)));
+const today = handler(async (req, res) =>
+  ok(res, {
+    ...(await attendance.today(req.user.id)),
+    faceCheck: await attendance.faceCheckFor(req.user),
+  }),
+);
 
 const list = handler(async (req, res) => {
   const { month, items } = await attendance.list(req.user, req.query);

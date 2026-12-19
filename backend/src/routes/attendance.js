@@ -14,7 +14,7 @@ router.use(authenticate);
 
 // Karyawan
 router.post('/check-in', employeeOnly, validate(schemas.checkin), controller.checkIn);
-router.post('/check-out', employeeOnly, validate(schemas.checkin), controller.checkOut);
+router.post('/check-out', employeeOnly, validate(schemas.checkout), controller.checkOut);
 router.get('/today', employeeOnly, controller.today);
 
 // Semua peran (karyawan hanya melihat miliknya)

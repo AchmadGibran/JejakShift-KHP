@@ -94,4 +94,49 @@ async function health() {
   }
 }
 
-module.exports = { analyze, analyzeStub, health };
+// Kode alasan layanan wajah -> kode alasan aplikasi (ditampilkan ke owner lewat label di frontend).
+const FACE_REASON = {
+  NO_FACE_DETECTED: 'FACE_NOT_DETECTED',
+  UNKNOWN_FACE: 'FACE_UNKNOWN',
+  LOW_CONFIDENCE: 'FACE_LOW_CONFIDENCE',
+  EMPLOYEE_MISMATCH: 'FACE_MISMATCH',
+};
+const FACE_UNAVAILABLE_MESSAGE =
+  'Presensi tersimpan, tetapi wajah belum diverifikasi (layanan verifikasi sedang tidak tersedia).';
+
+/** Kode alasan aplikasi untuk hasil verifikasi yang tidak cocok; null bila cocok. */
+const faceReasonOf = (result) =>
+  result.isMatch ? null : FACE_REASON[result.reason] || 'FACE_MISMATCH';
+
+/**
+ * Mencocokkan foto selfie dengan akun yang presensi. Tidak pernah melempar dan tidak mengulang (panggilan berat).
+ * Foto hanya diteruskan ke layanan AI, tidak disimpan dan tidak dicatat di log.
+ * Mengembalikan {status:'ok', result} | {status:'invalid'|'unavailable', message}.
+ */
+async function verifyFace({ attendanceId, expectedEmployeeId, imageBase64 }) {
+  if (config.ai.mode !== 'remote')
+    return { status: 'unavailable', message: FACE_UNAVAILABLE_MESSAGE };
+  try {
+    const res = await post(
+      `${config.ai.serviceUrl}/v1/attendance/face-verify`,
+      { attendanceId, expectedEmployeeId, imageBase64 },
+      config.ai.faceTimeoutMs,
+    );
+    if (res.status === 422) return { status: 'invalid', message: 'Foto tidak dapat dibaca.' };
+    if (!res.ok) return { status: 'unavailable', message: FACE_UNAVAILABLE_MESSAGE };
+    const body = await res.json();
+    return {
+      status: 'ok',
+      result: {
+        isMatch: body.isMatch === true,
+        confidence: Math.max(0, Math.min(1, Number(body.confidence) || 0)),
+        reason: String(body.reason || ''),
+        modelVersion: String(body.modelVersion || ''),
+      },
+    };
+  } catch {
+    return { status: 'unavailable', message: FACE_UNAVAILABLE_MESSAGE };
+  }
+}
+
+module.exports = { analyze, analyzeStub, health, verifyFace, faceReasonOf };

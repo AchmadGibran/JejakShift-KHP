@@ -245,6 +245,26 @@ export default function Rules() {
               Pakai lokasi saya sekarang
             </Button>
           </div>
+          <div className="space-y-2 rounded-2xl border border-line bg-wash/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg">Verifikasi wajah (eksperimental)</h2>
+              <label className="flex min-h-[44px] items-center gap-3 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={!!f.face_check_enabled}
+                  onChange={(e) => set('face_check_enabled', e.target.checked)}
+                />
+                Aktifkan saat presensi masuk
+              </label>
+            </div>
+            <p className="text-sm text-mute">
+              Karyawan diminta foto selfie dari kamera depan. Wajah dicocokkan dengan akun yang
+              presensi; bila tidak cocok, presensi tetap tercatat dan hanya ditandai untuk ditinjau,
+              tidak ditolak. Foto tidak disimpan. Model baru mengenali akun tertentu; akun lain
+              dilewati tanpa diminta foto.
+            </p>
+          </div>
         </Card>
         <Card className="h-fit">
           <h2 className="text-lg">Coba hitung denda</h2>
