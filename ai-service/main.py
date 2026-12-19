@@ -6,8 +6,11 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel
+from face_verify_router import router as face_router
 
 app = FastAPI(title="AI Deteksi Anomali GPS Presensi - Kedai Hitam Putih")
+
+app.include_router(face_router)
 
 bundle = joblib.load(Path(__file__).resolve().parent / "model_gps.joblib")
 ml_model, ml_features, ml_name = bundle["model"], bundle["features"], bundle["model_name"]
