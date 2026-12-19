@@ -38,9 +38,9 @@ function generateDataset({ today, seed = 20261012 } = {}) {
   const defs = [
     ['raka', 'Raka Pratama', 120000],
     ['sari', 'Sari Lestari', 110000],
-    ['dimas', 'Dimas Anggara', 130000],
-    ['nia', 'Nia Kurniasih', 115000],
-    ['bayu', 'Bayu Setiawan', 125000],
+    ['apridho', 'Apridho Fuadil', 130000],
+    ['gibran', 'Achmad Gibran', 115000],
+    ['taroqi', 'Ahmad Taroqi', 125000],
   ];
   const employees = defs.map(([username, name, daily_wage]) => ({
     id: uuid(),

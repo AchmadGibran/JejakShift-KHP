@@ -7,7 +7,7 @@ import { Alert, Button, Field } from '../components/ui';
 import { useAuth, useMeta } from '../lib/contexts';
 import { errorMessage, fieldErrors } from '../lib/api';
 
-const DEMO_ACCOUNTS = ['owner', 'raka', 'sari', 'dimas', 'nia', 'bayu'];
+const DEMO_ACCOUNTS = ['owner', 'raka', 'sari', 'apridho', 'gibran', 'taroqi'];
 
 export default function Login() {
   const { user, login, notice } = useAuth();
