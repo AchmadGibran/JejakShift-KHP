@@ -47,7 +47,9 @@ async function run() {
   console.log(
     `[seed] DATA CONTOH: ${ds.employees.length} karyawan, ${ds.schedules.length} jadwal, ${ds.attendance.length} presensi, ${ds.requests.length} pengajuan.`,
   );
-  console.log('[seed] Akun: owner, raka, sari, apridho, gibran, taroqi — kata sandi = DEMO_PASSWORD.');
+  console.log(
+    '[seed] Akun: owner, raka, sari, apridho, gibran, taroqi — kata sandi = DEMO_PASSWORD.',
+  );
 }
 run()
   .catch((e) => {
