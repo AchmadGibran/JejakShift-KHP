@@ -107,4 +107,4 @@ Dasbor **Streamlit** di folder [`dashboard/`](dashboard/README.md) membantu owne
 - Tampil di menu **Dasbor** aplikasi (iframe). Tanpa login terpisah: aplikasi menerbitkan token singkat (1 jam, hanya untuk dasbor) lewat `POST /auth/dashboard-token`.
 - Data dari satu endpoint `GET /reports/dashboard`; angka rupiah dihitung mesin gaji yang sama dengan menu Gaji, jadi dasbor dan aplikasi tidak bisa berselisih.
 - Tombol **Terapkan ke Jadwal Aplikasi** menulis jadwal (hari ini dan setelahnya, setelah konfirmasi) lewat `PUT /schedules`.
-- Detail, cara menjalankan lokal, dan deploy: [`dashboard/README.md`](dashboard/README.md). Tautan produksi: https://dasbor-khp.streamlit.app/
+- Detail, cara menjalankan lokal, dan deploy: [`dashboard/README.md`](dashboard/README.md). Tautan produksi: https://jejakshift-dasbor.streamlit.app/
