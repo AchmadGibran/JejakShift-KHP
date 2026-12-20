@@ -32,11 +32,11 @@ Buka GitHub → **Compare & pull request** → buat PR ke `main`. Tunggu CI **hi
 2. **Dasbor (Streamlit Community Cloud)**: Manage app → Settings.
    - Repository `AchmadGibran/JejakShift-KHP`, branch `main`, **Main file path `dashboard/app.py`**.
    - Secrets: isi **hanya** `KHP_API_URL = "https://<backend>.vercel.app/api/v1"`. **Hapus** `KHP_USERNAME` dan `KHP_PASSWORD`. Simpan lalu Reboot app.
-3. **Frontend (Vercel)**: Settings → Environment Variables → `VITE_DASHBOARD_URL = https://dasbor-khp.streamlit.app` → Redeploy.
+3. **Frontend (Vercel)**: Settings → Environment Variables → `VITE_DASHBOARD_URL = https://jejakshift-dasbor.streamlit.app` → Redeploy.
 
 ## E. Cek setelah deploy
 1. Login sebagai owner → menu Dasbor: dasbor muncul langsung, **tanpa form login**, tema ikut terang/gelap.
-2. Buka `https://dasbor-khp.streamlit.app/` langsung tanpa token: hanya muncul petunjuk, tidak ada data.
+2. Buka `https://jejakshift-dasbor.streamlit.app/` langsung tanpa token: hanya muncul petunjuk, tidak ada data.
 3. Coba "Terapkan ke Jadwal Aplikasi" pada bulan depan, lalu cek menu Karyawan & Jadwal → Jadwal shift. Ubah/rapikan bila perlu.
 4. Jangan jalankan `npm run seed` di produksi.
 
