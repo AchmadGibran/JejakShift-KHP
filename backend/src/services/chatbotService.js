@@ -174,6 +174,25 @@ const gatewayConfigured = () =>
     config.chatbot.gatewayBaseUrl && config.chatbot.gatewayKey && config.chatbot.gatewayModel,
   );
 
+// Gateway bisa membalas JSON biasa atau aliran SSE ("data: {...}"); keduanya dibaca di sini.
+function gatewayText(raw) {
+  const body = String(raw || '').trim();
+  if (body.startsWith('{')) {
+    const json = JSON.parse(body);
+    return (json.choices?.[0]?.message?.content || '').trim();
+  }
+  let out = '';
+  for (const line of body.split('\n')) {
+    const l = line.trim();
+    if (!l.startsWith('data:')) continue;
+    const payload = l.slice(5).trim();
+    if (!payload || payload === '[DONE]') continue;
+    const c = JSON.parse(payload).choices?.[0];
+    out += c?.delta?.content ?? c?.message?.content ?? '';
+  }
+  return out.trim();
+}
+
 async function callGateway(history, message) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), config.chatbot.timeoutMs);
@@ -198,12 +217,12 @@ async function callGateway(history, message) {
         ],
         temperature: 0.2,
         max_tokens: 400,
+        stream: false,
       }),
     });
     if (res.status === 429) throw Object.assign(new Error('quota'), { kind: 'quota' });
     if (!res.ok) throw Object.assign(new Error(`gateway ${res.status}`), { kind: 'error' });
-    const json = await res.json();
-    const text = json.choices?.[0]?.message?.content?.trim();
+    const text = gatewayText(await res.text());
     if (!text) throw Object.assign(new Error('empty'), { kind: 'error' });
     return text;
   } catch (e) {

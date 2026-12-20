@@ -120,7 +120,15 @@ describe('chatbot dengan gateway AI tiruan', () => {
   const gw = (text) => ({
     ok: true,
     status: 200,
-    json: async () => ({ choices: [{ message: { content: text } }] }),
+    text: async () => JSON.stringify({ choices: [{ message: { content: text } }] }),
+  });
+  const sse = (...parts) => ({
+    ok: true,
+    status: 200,
+    text: async () =>
+      parts
+        .map((p) => `data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`)
+        .join('') + 'data: [DONE]\n\n',
   });
   const router = (onGateway, onGemini) => async (url) =>
     String(url).includes('/chat/completions') ? onGateway() : onGemini();
@@ -152,6 +160,23 @@ describe('chatbot dengan gateway AI tiruan', () => {
     expect(seen.url).toBe('https://gateway.contoh.test/v1/chat/completions');
     expect(seen.opt.headers.authorization).toBe('Bearer kunci-gateway-uji');
     expect(JSON.parse(seen.opt.body).model).toBe('model-uji');
+    expect(JSON.parse(seen.opt.body).stream).toBe(false);
+  });
+  test('gateway membalas aliran SSE -> potongan digabung', async () => {
+    fake.reset();
+    global.fetch = async () => sse('Tekan tombol ', 'Presensi Masuk.');
+    const r = await bot.ask(U, { message: 'cara presensi?' });
+    expect(r.source).toBe('gateway');
+    expect(r.answer).toBe('Tekan tombol Presensi Masuk.');
+  });
+  test('gateway membalas kosong -> jatuh ke Gemini', async () => {
+    fake.reset();
+    global.fetch = router(
+      async () => ({ ok: true, status: 200, text: async () => 'data: [DONE]\n\n' }),
+      gemini('Jawaban dari Gemini.'),
+    );
+    const r = await bot.ask(U, { message: 'cara presensi?' });
+    expect(r.source).toBe('gemini');
   });
   test('gateway menolak ([[TOLAK]]) -> status refused, penanda tidak tampil', async () => {
     fake.reset();
