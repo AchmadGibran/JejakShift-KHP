@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## v5.2 — gateway AI untuk chatbot
+
+- `feat(chatbot)`: chatbot mencoba gateway AI kompatibel OpenAI lebih dulu (`AI_GATEWAY_BASE_URL`, `AI_GATEWAY_API_KEY`, `AI_GATEWAY_MODEL`), lalu Gemini, lalu FAQ statis. Tanpa ketiga env gateway, perilaku sama seperti sebelumnya.
+- `chore(health)`: `/health` melaporkan `chatbot: gateway | gemini | faq`.
+
 ## v5.1 — verifikasi wajah opsional saat presensi masuk
 
 - `feat(presensi)`: owner dapat menyalakan **Verifikasi wajah (eksperimental)** di Pengaturan Aturan (`face_check_enabled`, mati bawaan). Karyawan yang dikenali model (`FACE_LABELS`, bawaan `apridho,gibran,taroqi`) diminta foto selfie dari kamera depan; server meneruskannya ke `POST /v1/attendance/face-verify` layanan AI bersamaan dengan analisis lokasi.

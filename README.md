@@ -10,7 +10,7 @@ Owner Kedai Hitam Putih (Bontang) mencatat kehadiran, izin, kasbon, dan potongan
 - **Pengajuan** izin, sakit, kasbon (batas kasbon otomatis) dan **konfirmasi** owner.
 - **Gaji otomatis**: denda telat, alpa, izin/sakit, kasbon; slip yang bisa dicetak; kunci gaji bulanan.
 - Owner: rincian harian per karyawan dengan koreksi beralasan, jadwal massal, pengaturan aturan + peta radius.
-- Tambahan: chatbot panduan (Gemini, FAQ cadangan), dasbor Streamlit tim Data Science yang tersemat (plus ekspor CSV), mode gelap.
+- Tambahan: chatbot panduan (gateway AI, Gemini, FAQ cadangan), dasbor Streamlit tim Data Science yang tersemat (plus ekspor CSV), mode gelap.
 
 Aturan lengkap (disetujui owner): [`docs/ATURAN.md`](docs/ATURAN.md). Cara pakai: [`docs/PANDUAN.md`](docs/PANDUAN.md).
 
@@ -21,7 +21,7 @@ Browser (React + Vite + Tailwind + Axios)
    ▼
 Express API ── Joi ── services (mesin gaji = fungsi murni) ──► PostgreSQL (Supabase)
    ├──► Layanan AI penandaan presensi (FastAPI tim AE | stub lokal)
-   ├──► Gemini (chatbot; kunci hanya di server; FAQ cadangan)
+   ├──► Gateway AI / Gemini (chatbot; kunci hanya di server; FAQ cadangan)
    └──► /reports/dashboard (token singkat) ──► Dasbor Streamlit tim DS (iframe)
 ```
 
@@ -73,7 +73,7 @@ Belum ada lembur, cicilan kasbon, aplikasi native, mode offline, integrasi POS, 
 ### Sumber Data, API, & Library
 * **Dataset:** 235 baris data contoh dari `docs/data_contoh/presensi.csv` (5 karyawan, 3 bulan; pusat kedai di `(0.133718, 117.475282)`) digabung dengan 60 baris data sintetis berlabel pola *fake GPS* (`IMPOSSIBLE_SPEED`, `STATIC_FAKE_GPS`, `OUTSIDE_GEOFENCE`), total **295 baris** (`227` wajar, `68` anomali GPS).
 * **Library & Framework:** `fastapi`, `uvicorn`, `pydantic`, `scikit-learn`, `pandas`, `numpy`, `joblib`, `matplotlib`.
-* **API Generatif:** Google Gemini API (*free tier*), diakses melalui backend Express (`backend/src/services/chatbotService.js`) dengan cadangan FAQ statis.
+* **API Generatif:** gateway AI kompatibel OpenAI (penyedia pertama, model diatur lewat `AI_GATEWAY_MODEL`) dan Google Gemini API (*free tier*) sebagai cadangan, diakses melalui backend Express (`backend/src/services/chatbotService.js`), lalu FAQ statis bila keduanya tidak tersedia.
 
 ### Preprocessing & Penanganan Ketidakseimbangan Data
 * **Ekstraksi Fitur GPS (`5 fitur`):** `in_accuracy_m`, `distance_from_kedai_m` (jarak Haversine ke titik kedai), `distance_from_prev_km`, `speed_kmh` (kecepatan perpindahan antar-presensi), dan `is_exact_same_coord` (penanda koordinat persis sama hingga 6 desimal).
