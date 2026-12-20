@@ -14,6 +14,8 @@ const check = handler(async (_req, res) => {
   } catch {
     // dilaporkan sebagai "down" pada respons
   }
+  const { gatewayBaseUrl, gatewayKey, gatewayModel } = config.chatbot;
+  const gatewayOn = Boolean(gatewayBaseUrl && gatewayKey && gatewayModel);
   const healthy = db === 'up';
   res.status(healthy ? 200 : 503).json({
     success: healthy,
@@ -21,7 +23,7 @@ const check = handler(async (_req, res) => {
       status: healthy ? 'ok' : 'degraded',
       db,
       ai: await ai.health(),
-      chatbot: config.chatbot.geminiKey ? 'gemini' : 'faq',
+      chatbot: gatewayOn ? 'gateway' : config.chatbot.geminiKey ? 'gemini' : 'faq',
       demo: config.demoMode,
       time: new Date().toISOString(),
     },

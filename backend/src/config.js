@@ -79,6 +79,10 @@ module.exports = {
   },
 
   chatbot: {
+    // Gateway AI kompatibel OpenAI (penyedia pertama bila ketiganya diisi). Kunci hanya di server.
+    gatewayBaseUrl: process.env.AI_GATEWAY_BASE_URL,
+    gatewayKey: process.env.AI_GATEWAY_API_KEY,
+    gatewayModel: process.env.AI_GATEWAY_MODEL,
     geminiKey: process.env.GEMINI_API_KEY,
     // gemini-2.0-flash sudah dimatikan Google (1 Juni 2026). Ganti lewat GEMINI_MODEL bila perlu.
     geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash',

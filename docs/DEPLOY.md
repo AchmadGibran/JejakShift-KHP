@@ -50,7 +50,8 @@ Tiap ada berkas migrasi baru, jalankan `npm run migrate` lagi dari laptop (Verce
 | `JWT_SECRET` | acak ≥ 32 karakter (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`) |
 | `CORS_ORIGINS` | domain frontend, mis. `https://khp-web.vercel.app` (wajib: browser tetap mengirim `Origin` lewat rewrite) |
 | `DEMO_MODE` | `true` saat demo ke reviewer, `false` saat dipakai kedai |
-| `GEMINI_API_KEY` | kunci Gemini (opsional) |
+| `AI_GATEWAY_BASE_URL` / `AI_GATEWAY_API_KEY` / `AI_GATEWAY_MODEL` | gateway AI kompatibel OpenAI (opsional, dicoba lebih dulu; isi ketiganya) |
+| `GEMINI_API_KEY` | kunci Gemini (opsional, cadangan setelah gateway) |
 | `GEMINI_MODEL` | `gemini-3.5-flash` (bawaan) |
 | `AI_MODE` / `AI_SERVICE_URL` | `stub`, atau `remote` + URL layanan tim AE |
 

@@ -2,6 +2,7 @@
 process.env.GEMINI_API_KEY = 'kunci-uji';
 jest.mock('../src/db/pool', () => require('./helpers/fakeDb'));
 const fake = require('./helpers/fakeDb');
+const config = require('../src/config');
 const bot = require('../src/services/chatbotService');
 
 const OFF = [
@@ -112,5 +113,85 @@ describe('chatbot dengan Gemini tiruan', () => {
     global.fetch = http(500);
     const e = await fail(bot.ask(U, { message: 'ceritakan sejarah kopi' }));
     expect(e.status).toBe(503);
+  });
+});
+
+describe('chatbot dengan gateway AI tiruan', () => {
+  const gw = (text) => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content: text } }] }),
+  });
+  const router = (onGateway, onGemini) => async (url) =>
+    String(url).includes('/chat/completions') ? onGateway() : onGemini();
+  const gemini = (text) => async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }),
+  });
+  const down = (status) => async () => ({ ok: false, status, json: async () => ({}) });
+  let saved;
+  beforeAll(() => {
+    saved = { ...config.chatbot };
+    config.chatbot.gatewayBaseUrl = 'https://gateway.contoh.test/v1/';
+    config.chatbot.gatewayKey = 'kunci-gateway-uji';
+    config.chatbot.gatewayModel = 'model-uji';
+  });
+  afterAll(() => Object.assign(config.chatbot, saved));
+
+  test('gateway menjawab -> source gateway, kunci dikirim sebagai Bearer', async () => {
+    fake.reset();
+    let seen;
+    global.fetch = async (url, opt) => {
+      seen = { url: String(url), opt };
+      return gw('Tekan tombol Presensi Masuk di Beranda.');
+    };
+    const r = await bot.ask(U, { message: 'cara presensi?' });
+    expect(r.source).toBe('gateway');
+    expect(r.status).toBe('ok');
+    expect(seen.url).toBe('https://gateway.contoh.test/v1/chat/completions');
+    expect(seen.opt.headers.authorization).toBe('Bearer kunci-gateway-uji');
+    expect(JSON.parse(seen.opt.body).model).toBe('model-uji');
+  });
+  test('gateway menolak ([[TOLAK]]) -> status refused, penanda tidak tampil', async () => {
+    fake.reset();
+    global.fetch = async () => gw('[[TOLAK]] Maaf, di luar topik aplikasi.');
+    const r = await bot.ask(U, { message: 'buatkan puisi' });
+    expect(r.status).toBe('refused');
+    expect(r.answer).not.toContain('[[TOLAK]]');
+  });
+  test('gateway galat 500 -> jatuh ke Gemini', async () => {
+    fake.reset();
+    global.fetch = router(down(500), gemini('Jawaban dari Gemini.'));
+    const r = await bot.ask(U, { message: 'cara presensi?' });
+    expect(r.source).toBe('gemini');
+    expect(r.answer).toBe('Jawaban dari Gemini.');
+  });
+  test('gateway lambat (timeout) -> jatuh ke Gemini', async () => {
+    fake.reset();
+    global.fetch = router(abort(), gemini('Jawaban dari Gemini.'));
+    const r = await bot.ask(U, { message: 'cara presensi?' });
+    expect(r.source).toBe('gemini');
+  });
+  test('gateway dan Gemini gagal + pertanyaan ada di FAQ -> FAQ', async () => {
+    fake.reset();
+    global.fetch = router(down(500), down(429));
+    const r = await bot.ask(U, { message: 'bagaimana ajukan kasbon' });
+    expect(r.source).toBe('faq');
+  });
+  test('gateway dan Gemini gagal + tidak ada di FAQ -> 503', async () => {
+    fake.reset();
+    global.fetch = router(down(500), down(500));
+    const e = await fail(bot.ask(U, { message: 'ceritakan sejarah kopi' }));
+    expect(e.status).toBe(503);
+  });
+  test('tanpa kunci Gemini, gateway gagal -> FAQ', async () => {
+    fake.reset();
+    const k = config.chatbot.geminiKey;
+    config.chatbot.geminiKey = undefined;
+    global.fetch = down(500);
+    const r = await bot.ask(U, { message: 'cara melihat slip gaji' });
+    config.chatbot.geminiKey = k;
+    expect(r.source).toBe('faq');
   });
 });
